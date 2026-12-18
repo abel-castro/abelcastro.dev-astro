@@ -62,14 +62,39 @@ At the end, k6 prints one row per level: how many visitors started, how many app
 
 My first load test ran against a local copy of the server, with images on the local disk. It was useful for finding the limit in the old design, but it could not answer the real question. Locally there is no bucket, no real network and no real upload. So I moved it to staging, with real uploads to the real bucket.
 
-Running a load test against a shared server needs some care. Two things were in the way:
+Running a load test against a shared server needs some care. A test that sends hundreds of real appointment requests also triggers everything a real appointment request triggers, and leaves everything behind that a real one leaves behind.
 
-- **Rate limits.** The API limits appointment requests per IP address. Every request of the test comes from my laptop, so the server would refuse the test after 10 requests.
-- **Emails.** Every appointment request sends one email to the artist and one confirmation to the visitor. 450 test requests would mean 900 emails.
+### A switch for the duration of the test
 
-So the test script first turns on a switch on staging over SSH. While it is on, the per-address limits do not apply and no emails are sent. The switch lives in Redis with an expiry, so it turns itself off after the run time plus 10 minutes, even if the script crashes before it cleans up. It does nothing outside staging. Every other limit, including the Traefik one, stays as it is, because those limits are part of what I want to measure.
+The test script first turns on a switch on staging over SSH. The switch lives in Redis with an expiry, so it turns itself off after the run time plus 10 minutes, even if the script crashes before it reaches its end. It does nothing outside staging.
 
-At the end, also after Ctrl-C or an error, the script deletes the test appointment requests, their images and the customers it created.
+While it is on, the API does not apply its per-address limits. Every request of the test comes from my laptop, so without this the server would refuse the test after 10 appointment requests. Every other limit, including the Traefik one, stays as it is, because those limits are part of what I want to measure.
+
+### No emails
+
+The switch also stops all emails. Every appointment request normally sends two: one to the artist and one confirmation to the visitor. The default run sends 450 appointment requests, so a single run would send 900 emails.
+
+Those emails cost money, because my email provider counts every one of them. They would also land in a real inbox, the one of the staging artist, and nobody wants 450 fake requests there. And they measure nothing useful: sending an email happens in a background job after the request is saved, so it does not change how fast the server answers the visitor.
+
+The rule I follow now: a load test must not trigger anything that leaves the system, like emails, unless that is exactly what it is testing.
+
+### Clean up everything the test created
+
+The second thing I paid attention to was the data the test leaves behind. Every run creates appointment requests, customers, consent records and images. The images are the expensive part, because I pay the bucket for every byte it stores.
+
+A quick calculation for the default run: 450 appointment requests with 3 images of 200 KB each are about 270 MB of images. When the server saves an appointment request, it copies each uploaded image to its final place, so the bucket holds every image twice. That is about 540 MB per run. Not much for one run, but a load test is something I want to run again after every change, and test data that nobody deletes grows with every run.
+
+So at the end of every run, also after Ctrl-C or an error, the script runs a cleanup command on staging. It deletes:
+
+- every appointment request the test created, and its images in the bucket
+- the customers the test created, and their consent records
+- every image in the folder where uploads land first, which also holds the first copy of each saved image
+
+That last step deletes the uploads of anyone who fills in the form on staging during the cleanup, because nothing in the file name says who uploaded it. On staging that is a price I accept. The bucket also has an expiry rule that removes these files after a day, but I prefer not to wait for it.
+
+The test can find its own data because it uses fixed values: the client is always called "Load Test Client", with an email address like `loadtest-...@example.com`. The command also turns the switch off, and it is safe to run more than once. If the script is stopped before its end, I can run the same command on the server by hand.
+
+After the cleanup, staging looks the same as before the test, and the bucket costs the same as before the test.
 
 One detail I only understood when I read the first results: the uploads go from my laptop straight to the bucket. They never pass through the server. So when the upload times grow at a high level, that describes my home internet connection, not staging. That is the whole point of the earlier change, and the test showed it very clearly.
 
@@ -99,6 +124,6 @@ A few things I take from this:
 - **A load test is a test.** I write unit tests before the code and end-to-end tests before a release. A form that accepts uploads from anonymous visitors deserves the same treatment before it goes live, not after.
 - **Test where the bytes really go.** The local test was easier to run, but it could not see the bucket or the network. Most of what I learned came from staging.
 - **Know what a number describes.** Not every slow number is a slow server. Upload times described my laptop. Requests turned away described a Traefik setting. Only the time to save a request described the Django code.
-- **Make the test safe to run often.** The switch that turns itself off and the cleanup at the end mean I can run the test after any change to the form, without worrying about staging.
+- **Make the test safe to run often.** The switch that turns itself off, no emails, and the cleanup at the end mean I can run the test after any change to the form. It does not fill staging with fake data, and it does not leave anything behind that I pay for.
 
 The test is now a script with one command. The next time I change something in the booking form, I will run it before the visitors do.
