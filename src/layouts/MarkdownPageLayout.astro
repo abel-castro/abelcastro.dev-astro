@@ -1,0 +1,19 @@
+---
+// Layout for Markdown pages in src/pages, for example privacy-policy.md.
+import PageLayout from './PageLayout.astro';
+
+interface Props {
+    frontmatter: {
+        title: string;
+        description: string;
+    };
+}
+
+const { frontmatter } = Astro.props;
+---
+
+<PageLayout title={frontmatter.title} description={frontmatter.description}>
+    <div class="from-markdown max-w-none">
+        <slot />
+    </div>
+</PageLayout>

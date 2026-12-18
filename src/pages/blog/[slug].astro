@@ -1,0 +1,43 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+
+import MermaidClient from '../../components/blog/MermaidClient.astro';
+import PostTags from '../../components/blog/PostTags.astro';
+import Video from '../../components/blog/Video.astro';
+import PageLayout from '../../layouts/PageLayout.astro';
+import { formatDate, getPosts, type Post, SITE_TITLE } from '../../lib/posts';
+
+export const getStaticPaths = (async () => {
+    const posts = await getPosts();
+    return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+    post: Post;
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<PageLayout title={`${post.data.title} | ${SITE_TITLE}`} description={post.data.description}>
+    <article class="post-element mb-8">
+        <h1 class="mb-2 text-2xl font-bold text-sky-500">{post.data.title}</h1>
+        <p class="text-sm">
+            <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+            {
+                post.data.draft && (
+                    <span class="ml-2 rounded bg-amber-300 px-2 py-0.5 text-xs text-gray-900">
+                        draft
+                    </span>
+                )
+            }
+        </p>
+        <PostTags tags={post.data.tags} />
+        <div class="from-markdown mt-4 max-w-none">
+            <Content components={{ Video }} />
+        </div>
+    </article>
+    <MermaidClient />
+</PageLayout>

@@ -1,0 +1,50 @@
+---
+import Analytics from '@vercel/analytics/astro';
+import SpeedInsights from '@vercel/speed-insights/astro';
+
+import '../styles/global.css';
+import { SITE_TITLE } from '../lib/posts';
+
+interface Props {
+    title: string;
+    description: string;
+}
+
+const { title, description } = Astro.props;
+
+// Same canonical URL format as the old site: https://abelcastro.dev/blog/<slug>
+// During the build the path ends with ".html" (build.format is "file"), so remove it.
+const pathname = Astro.url.pathname.replace(/\.html$/, '').replace(/(^|\/)index$/, '/');
+const canonicalURL = new URL(pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <link rel="canonical" href={canonicalURL} />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="sitemap" href="/sitemap-index.xml" />
+        <link
+            rel="alternate"
+            type="application/rss+xml"
+            title={`${SITE_TITLE} blog`}
+            href={new URL('rss.xml', Astro.site)}
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content={SITE_TITLE} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonicalURL} />
+        <meta name="generator" content={Astro.generator} />
+    </head>
+    <body class="dark flex min-h-screen flex-col bg-slate-900 font-sans text-white antialiased">
+        <slot />
+        <Analytics />
+        <SpeedInsights />
+    </body>
+</html>

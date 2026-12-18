@@ -1,0 +1,47 @@
+---
+import ArrowDown from '@lucide/astro/icons/arrow-down';
+
+import { buttonClass } from '../../lib/ui';
+---
+
+<section id="hero" class="flex min-h-screen items-center justify-center pt-20 sm:pt-16">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col items-center justify-between gap-12 lg:flex-row">
+            <div class="flex-1 text-center lg:text-left">
+                <h1 class="mb-6 text-4xl font-bold text-balance sm:text-5xl lg:text-6xl">
+                    Hi! I'm <span>Abel</span>, a Full Stack <span>Developer</span>
+                </h1>
+                <p class="mb-8 max-w-2xl text-xl text-pretty">
+                    That guy in the picture is me, back in 2008, before I began to code. I
+                    come from the beautiful Canary Island La Palma but for several years
+                    now, I have made Austria my home.
+                </p>
+                <div class="flex flex-col justify-center gap-4 sm:flex-row lg:justify-start">
+                    <a href="#about-me" class={buttonClass('primary', 'lg', 'group')}>
+                        Learn More About Me
+                        <ArrowDown
+                            class="ml-2 h-4 w-4 transition-transform group-hover:translate-y-1"
+                        />
+                    </a>
+                </div>
+            </div>
+
+            <div class="shrink-0">
+                <div class="relative">
+                    <div
+                        class="h-80 w-80 overflow-hidden rounded-full border-4 border-cyan-900 shadow-2xl"
+                    >
+                        <img
+                            src="/images/banana-lifting.jpg"
+                            alt="Abel Castro - Full Stack Developer"
+                            width="320"
+                            height="320"
+                            class="h-full w-full object-cover"
+                            fetchpriority="high"
+                        />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

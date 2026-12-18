@@ -1,0 +1,10 @@
+---
+// Used in posts as <Video src="/videos/example.mp4" /> (no import needed,
+// see src/pages/blog/[slug].astro).
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'video'>;
+const props = Astro.props;
+---
+
+<video controls playsinline preload="metadata" class="w-full rounded-lg" {...props}></video>

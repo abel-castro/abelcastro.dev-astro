@@ -1,0 +1,151 @@
+---
+import Mail from '@lucide/astro/icons/mail';
+import Menu from '@lucide/astro/icons/menu';
+import X from '@lucide/astro/icons/x';
+
+import { buttonClass } from '../../lib/ui';
+import GitHubIcon from '../icons/GitHubIcon.astro';
+import LinkedInIcon from '../icons/LinkedInIcon.astro';
+import PageTitle from '../PageTitle.astro';
+
+const sections = [
+    { id: 'about-me', label: 'About me' },
+    { id: 'blog', label: 'My blog' },
+    { id: 'projects', label: 'My projects' },
+];
+
+const socialClass = buttonClass(
+    'ghost',
+    'sm',
+    'transition-all duration-200 hover:scale-110 hover:text-teal-400',
+);
+---
+
+<header
+    id="home-header"
+    class="fixed top-0 z-50 w-full bg-transparent transition-all duration-300 data-[scrolled=true]:border-b data-[scrolled=true]:border-teal-900 data-[scrolled=true]:bg-slate-900 data-[scrolled=true]:shadow-lg data-[scrolled=true]:backdrop-blur-lg"
+>
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex h-16 items-center justify-between">
+            <div class="shrink-0">
+                <PageTitle />
+            </div>
+
+            <!-- Desktop navigation -->
+            <nav class="hidden items-center space-x-8 md:flex" aria-label="Sections">
+                {
+                    sections.map((section) => (
+                        <a
+                            href={`#${section.id}`}
+                            class="group relative transition-all duration-200 hover:scale-110 hover:text-teal-400"
+                        >
+                            {section.label}
+                        </a>
+                    ))
+                }
+            </nav>
+
+            <!-- Social links -->
+            <div class="hidden items-center space-x-4 md:flex">
+                <a
+                    href="https://github.com/abel-castro"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="GitHub"
+                    class={socialClass}><GitHubIcon class="h-4 w-4" /></a
+                >
+                <a
+                    href="https://linkedin.com/in/abelcastrodev"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="LinkedIn"
+                    class={socialClass}><LinkedInIcon class="h-4 w-4" /></a
+                >
+                <a href="mailto:hi@abelcastro.dev" aria-label="Email" class={socialClass}
+                    ><Mail class="h-4 w-4" /></a
+                >
+            </div>
+
+            <!-- Mobile menu button -->
+            <div class="md:hidden">
+                <button
+                    id="mobile-menu-button"
+                    type="button"
+                    class={buttonClass('ghost', 'sm')}
+                    aria-controls="mobile-menu"
+                    aria-expanded="false"
+                    aria-label="Open menu"
+                >
+                    <Menu class="h-5 w-5" data-icon="open" />
+                    <X class="hidden h-5 w-5" data-icon="close" />
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile navigation -->
+        <div id="mobile-menu" class="hidden md:hidden">
+            <div class="space-y-1 border-t border-teal-900 bg-slate-900 px-2 pt-2 pb-6">
+                {
+                    sections.map((section) => (
+                        <a
+                            href={`#${section.id}`}
+                            class="block w-full rounded-md px-3 py-2 text-left transition-all duration-200 hover:text-teal-400"
+                        >
+                            {section.label}
+                        </a>
+                    ))
+                }
+                <div class="flex items-center space-x-4 px-3 py-2">
+                    <a
+                        href="https://github.com/abel-castro"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="GitHub"
+                        class={socialClass}><GitHubIcon class="h-4 w-4" /></a
+                    >
+                    <a
+                        href="https://linkedin.com/in/abelcastrodev"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="LinkedIn"
+                        class={socialClass}><LinkedInIcon class="h-4 w-4" /></a
+                    >
+                    <a href="mailto:hi@abelcastro.dev" aria-label="Email" class={socialClass}
+                        ><Mail class="h-4 w-4" /></a
+                    >
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<script>
+    const header = document.getElementById('home-header');
+    const button = document.getElementById('mobile-menu-button');
+    const menu = document.getElementById('mobile-menu');
+
+    // Solid background after the page is scrolled down a bit.
+    const updateScrolled = () => {
+        header?.setAttribute('data-scrolled', String(window.scrollY > 50));
+    };
+    updateScrolled();
+    window.addEventListener('scroll', updateScrolled, { passive: true });
+
+    const setMenuOpen = (open: boolean) => {
+        if (!button || !menu) return;
+        menu.classList.toggle('hidden', !open);
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        button.querySelector('[data-icon="open"]')?.classList.toggle('hidden', open);
+        button.querySelector('[data-icon="close"]')?.classList.toggle('hidden', !open);
+    };
+
+    button?.addEventListener('click', () => {
+        setMenuOpen(button.getAttribute('aria-expanded') !== 'true');
+    });
+
+    // Close the menu after a section link is clicked.
+    menu?.querySelectorAll('a[href^="#"]').forEach((link) => {
+        link.addEventListener('click', () => setMenuOpen(false));
+    });
+</script>
