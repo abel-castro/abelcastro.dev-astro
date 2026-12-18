@@ -42,7 +42,10 @@ scripts/check-slugs.mjs   checks that every old post URL works on the new site
 | `pnpm test:e2e`        | Run the Playwright tests (run `pnpm build:fixtures` first)    |
 | `pnpm check:slugs URL` | Check that every post of the old API returns 200 on `URL`     |
 
-Mermaid diagrams are rendered to SVG at build time, so the build needs Chromium:
+Mermaid diagrams are rendered in the browser of the visitor. Until a diagram is
+ready, the page shows a skeleton box in its place (see `src/styles/global.css`).
+To render them to SVG at build time instead, set `MERMAID_STRATEGY=inline-svg`.
+That build needs Chromium:
 
 ```bash
 pnpm exec playwright install chromium
@@ -76,6 +79,6 @@ Text in Markdown. Code blocks are highlighted, ```mermaid blocks become diagrams
 Vercel builds the site with the settings in `vercel.json`. No adapter is needed.
 `cleanUrls` serves `/blog/my-post` from `blog/my-post.html`.
 
-If Chromium does not start in the Vercel build, set the environment variable
-`MERMAID_STRATEGY=pre-mermaid` in the Vercel project and change the build command to
-`pnpm build`. Then the diagrams are rendered in the browser of the visitor.
+To render the Mermaid diagrams at build time on Vercel, set the environment variable
+`MERMAID_STRATEGY=inline-svg` in the Vercel project and change the build command to
+`pnpm exec playwright install chromium && pnpm build`.

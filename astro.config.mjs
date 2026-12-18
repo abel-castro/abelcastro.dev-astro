@@ -8,13 +8,13 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeMermaid from 'rehype-mermaid';
 import rehypeSlug from 'rehype-slug';
 
-// Mermaid diagrams are rendered to SVG at build time. This needs a headless
-// Chromium (installed with "pnpm exec playwright install chromium").
-// Set MERMAID_STRATEGY=pre-mermaid to skip the browser at build time. Then the
-// diagrams are rendered in the browser of the visitor instead
-// (see src/components/MermaidClient.astro).
+// Mermaid diagrams are rendered in the browser of the visitor, with a skeleton
+// while they load (see src/components/blog/MermaidClient.astro). The build
+// does not need a browser.
+// Set MERMAID_STRATEGY=inline-svg to render them to SVG at build time instead.
+// This needs a headless Chromium (installed with "pnpm exec playwright install chromium").
 const mermaidStrategy =
-    process.env.MERMAID_STRATEGY === 'pre-mermaid' ? 'pre-mermaid' : 'inline-svg';
+    process.env.MERMAID_STRATEGY === 'inline-svg' ? 'inline-svg' : 'pre-mermaid';
 
 // Optional path to a Chromium binary for rehype-mermaid.
 const chromiumPath = process.env.MERMAID_CHROMIUM_PATH;
@@ -60,7 +60,7 @@ export default defineConfig({
     vite: {
         plugins: [tailwindcss()],
         build: {
-            // The mermaid chunks of the browser fallback are large, but they are
+            // The mermaid chunks for the browser rendering are large, but they are
             // only downloaded when a page has a <pre class="mermaid">.
             chunkSizeWarningLimit: 1000,
         },

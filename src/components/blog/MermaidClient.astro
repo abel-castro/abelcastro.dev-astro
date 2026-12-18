@@ -1,14 +1,43 @@
 ---
-// Fallback for MERMAID_STRATEGY=pre-mermaid (see astro.config.mjs).
-// With the default build-time rendering there is no <pre class="mermaid">
-// on the page, so mermaid is never downloaded.
+// Renders the <pre class="mermaid"> blocks to SVG in the browser
+// (the default MERMAID_STRATEGY=pre-mermaid, see astro.config.mjs).
+// mermaid is only downloaded when a page has a diagram. With
+// MERMAID_STRATEGY=inline-svg the SVG comes from the build, so there is no
+// <pre class="mermaid"> and this script does nothing.
+//
+// While a diagram loads, global.css shows a skeleton in place of the source
+// text. If mermaid fails, or JavaScript is off, the source text is shown.
 ---
+
+<noscript>
+    <style is:inline>
+        .from-markdown pre.mermaid {
+            color: inherit !important;
+            min-height: 0 !important;
+            user-select: text !important;
+        }
+        .from-markdown pre.mermaid::after {
+            display: none !important;
+        }
+    </style>
+</noscript>
 
 <script>
     const diagrams = document.querySelectorAll<HTMLElement>('pre.mermaid');
     if (diagrams.length > 0) {
-        const { default: mermaid } = await import('mermaid');
-        mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict' });
-        await mermaid.run({ nodes: diagrams });
+        diagrams.forEach((node) => node.setAttribute('aria-busy', 'true'));
+        try {
+            const { default: mermaid } = await import('mermaid');
+            mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict' });
+            await mermaid.run({ nodes: diagrams, suppressErrors: true });
+        } catch (error) {
+            console.error('Mermaid could not render the diagrams', error);
+        }
+        diagrams.forEach((node) => {
+            node.removeAttribute('aria-busy');
+            if (!node.querySelector('svg')) {
+                node.setAttribute('data-mermaid-error', '');
+            }
+        });
     }
 </script>
