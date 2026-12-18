@@ -1,0 +1,26 @@
+---
+title: "I moved my homepage and blog to Astro"
+date: "2026-12-18"
+description: "I was already writing my posts in Markdown. Moving to Astro lets me keep them in Git alongside the code for my site and retire the Django backend and Next.js frontend."
+tags: ["astro", "blogging", "django", "next.js"]
+draft: false
+---
+
+Today I moved my homepage and blog to [Astro](https://astro.build/). The main reason was simplicity.
+
+I was already writing my posts in Markdown. Django saved them in PostgreSQL and my Next.js frontend fetched them through an API. Why not just keep the Markdown files in the same Git repository as the site?
+
+Looking back, the history of this blog says a lot about how I've grown as a software engineer. When I started it in 2021, I used Django for pretty much everything. In [my first post](/blog/my-first-post) I even explained why I chose it for the blog.
+
+> This blog is also built with Django because I thought that if I'm going to write about Django and Python it makes sense that this blog is made with them.
+
+Over the years, whenever I wanted to learn something new, I had a blog to try it out on. I [experimented with Angular](/blog/learning-angular-adding-to-my-blog) and later [rebuilt the frontend with Next.js](/blog/my-blog-goes-next-js). Django stayed on as the backend.
+
+That's how I ended up maintaining two repositories for my personal website. Now I can archive both of them.
+
+- [abelcastro.dev](https://github.com/abel-castro/abelcastro.dev) for the Django backend
+- [abelcastro.dev-next](https://github.com/abel-castro/abelcastro.dev-next) for the Next.js frontend
+
+The post you're reading lives in `src/content/blog/`, right next to that first post from 2021. To publish a new post, I just add a Markdown file to that folder and push the commit. Astro generates the static pages at build time.
+
+No API, no database. Just one repository.
