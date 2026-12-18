@@ -21,7 +21,7 @@ test('blog list paginates', async ({ page }) => {
 
     await page.getByTestId('pagination-forward').click();
     await expect(page).toHaveURL(/\/blog\/2$/);
-    await expect(posts(page)).toHaveCount(1);
+    await expect(posts(page)).toHaveCount(2);
     await expect(page.getByTestId('pagination-forward')).not.toHaveAttribute(
         'href',
     );

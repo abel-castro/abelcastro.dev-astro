@@ -1,7 +1,7 @@
 import { type CollectionEntry, getCollection } from 'astro:content';
 
 export const SITE_TITLE = 'abelcastro.dev';
-export const POSTS_PER_PAGE = 10;
+export const POSTS_PER_PAGE = 9;
 
 export type Post = CollectionEntry<'blog'>;
 
