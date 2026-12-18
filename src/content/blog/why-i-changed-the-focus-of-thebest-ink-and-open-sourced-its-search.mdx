@@ -1,0 +1,119 @@
+---
+title: 'Why I changed the focus of TheBest.Ink and open sourced its search'
+date: '2026-12-17'
+description: 'TheBest.Ink now builds tools only for tattoo artists. Why I closed the public search, and how the search pipeline I open sourced works.'
+tags: ['thebest.ink', 'django', 'open-source', 'llm', 'postgis']
+draft: false
+---
+
+Last week I [closed the search and the directory on TheBest.Ink](https://thebest.ink/de/news/focus-on-tattoo-artists). From now on, the site is only about software and services for tattoo artists. The search code is not gone, though. I published it as an open source Django project called thebest.ink-search, as a showcase of what I built.
+
+This post explains why I made the change and how the search worked.
+
+## Where TheBest.Ink started
+
+TheBest.Ink went online in October 2025 as a search for tattoo artists. The idea was simple: a person who wants a tattoo should find the right artist more easily. I started in Salzburg and grew the search one area at a time.
+
+Over time, the project kept growing in new directions. I added portfolios, reviews, booking requests, and a dashboard where artists keep all of it in one place.
+
+## Too many directions at the same time
+
+TheBest.Ink was never a set of finished products. It was one project with many directions it could grow in. The search could cover more cities. The portfolios, the reviews, the booking requests, and the dashboard could each get more features. I was working on all of these directions at the same time.
+
+TheBest.Ink is a solo project that I build in my free time, but real people use it. Working on it this way showed me that I cannot develop it in every possible direction, at least not as a side project.
+
+So the decision was about focus. I chose the one direction that gives real value to the people who use TheBest.Ink right now: the dashboard features for tattoo artists. I will keep developing them and make them better, so that more tattoo artists start to use them. To know what to build next, I ask artists what is missing in their daily work.
+
+## Why I published the search code
+
+The part of the search I was most proud of was not the search page. It was the discovery pipeline behind it. A search with an empty database is useless, so I built a pipeline that finds studios on a map, reads their websites, and creates a profile for each artist before any artist signs up.
+
+With the new focus, this code had no place in the product anymore. I did not want it to disappear without anyone seeing how it worked. So I moved it from the private TheBest.Ink repository into its own project, added fictional demo data, and published it under the MIT license.
+
+The repository is a showcase. It is not a product I want to offer for other use cases. Its purpose is to show how the search worked, and this post does the same in prose.
+
+## How the search worked
+
+The search answered questions like this one: which tattoo artists do blackwork within 5 km of central Salzburg?
+
+To answer it, a discovery pipeline finds studios on Google Maps. A language model reads their websites to identify each artist, their contact details, and their styles. The results go into PostgreSQL with PostGIS, and a read-only API makes them searchable.
+
+A discovery run starts with one command that takes a business type and a place:
+
+```bash
+uv run python app/manage.py run_discovery tattoo "Salzburg, Austria"
+```
+
+The run then goes through four steps. The chart shows the path of one business through the run, and the sections below explain each step.
+
+```mermaid
+flowchart TD
+    Search[1. Text search on the map provider] -->|new provider ID| Details[2. Get website, phone and country]
+    Search -->|ID already stored| Skip([Skipped, no new cost])
+    Details -->|has a website| Fetch[3. Fetch the home page and turn it into text]
+    Details -->|no website| NoSite([Not shown in the search])
+    Fetch -->|tattoo keywords found| Team[Add the text of the team page]
+    Fetch -->|no tattoo keywords| Rejected([Rejected, no model call])
+    Team --> Model[Language model returns typed data]
+    Model --> Save[Save each person with a name and a contact]
+    Save --> Listed([4. Listed and shown by the API])
+```
+
+### 1. Find businesses
+
+The app sends a text search such as "tattoo studio in Salzburg, Austria" to the map provider. Every result is stored with its provider ID. A result with an ID that is already in the database is skipped, so a second run for the same place costs close to one search request.
+
+### 2. Get contact details
+
+For each new business, the app asks the map provider for three fields only: the website, the phone number, and the country. In Google Maps each group of fields has its own price, so asking for less keeps each lookup cheap. A business without a website stops here, because there is nothing to read.
+
+### 3. Identify the team
+
+Most of the work happens in this step. The app checks `robots.txt`, fetches the home page, and turns the HTML into short text. Links stay in the text, because the Instagram link of an artist is often only in an `href`.
+
+Next come some cheap checks, before any model call. A text search for "tattoo studio" also returns piercing studios, barbers, and shops. If the home page has none of the tattoo keywords, the business is rejected, and later runs do not spend money on it either. If the home page links to a team page, the app adds the text of that page too.
+
+Only then does the text go to the language model. I use Pydantic AI, which checks the answer against a Pydantic model and asks again when the answer does not fit. The pipeline always gets typed data back, not free text it has to parse.
+
+A person is saved only when they have a name and at least one way to reach them: email, phone, or Instagram.
+
+### 4. Publish
+
+Every business whose website the pipeline could read gets the status `listed`, and the API starts to show it. A studio is listed even when the model found no artists on its website, because the studio is still useful in a search.
+
+## Where the tattoo knowledge lives
+
+The four steps do not know anything about tattoos. Everything specific to tattoos lives in a **business type**. A business type says what to search for, which words show that a website belongs to that trade, how to find the team page, and who to include.
+
+Here is a shortened version of the tattoo business type:
+
+```python
+TATTOO = BusinessType(
+    key="tattoo",
+    business_label="tattoo studio",
+    professional_label="tattoo artist",
+    map_query="tattoo studio in {place}",
+    relevance_keywords=("tattoo", "tattoos", "tätowierung", "tatuaje"),
+    team_page_patterns=(r"artists?", r"team", r"k(?:ü|ue)nstler"),
+    extraction_notes=(
+        "Tell resident and guest artists apart and return the resident ones only."
+    ),
+    categories_file="tattoo_categories.json",
+)
+```
+
+From what I have seen, `extraction_notes` is where most of the quality comes from. Tattoo studios often list guest artists on their website. The note tells the model to leave them out, because a guest works at the studio for a few days only.
+
+The repository also has a business type for dentists. It is there only to show that the four steps do not depend on tattoos.
+
+## How it is tested
+
+The pipeline depends on three outside services: a map provider, a page fetcher, and an extractor that calls the model. Each one sits behind an interface, and the pipeline receives all three as one object. The tests pass fake services in the same way, so no test makes a request to an outside service. The tests only need PostGIS, which runs in Docker.
+
+The same design lets the published version run as a demo without any API keys. The demo map returns fictional studios, the fetcher returns sample websites, and the extractor returns recorded model responses. On a fresh database the demo finds four businesses and lists two studios with three artists. The other two show why the checks exist: one is a piercing studio with no tattoo keywords on its home page, and one has no website at all.
+
+## Respecting the websites it reads
+
+The pipeline reads the public websites of small businesses, so it takes only what it needs. The fetcher checks `robots.txt` and reads the home page and at most one team page. In Django admin, a business can be marked as opted out. This hides it and its people from the API, and later runs do not add it again.
+
+For TheBest.Ink, this pipeline solved the hardest problem of a search: having data before anyone signs up. The product no longer needs that, but the code is now public, so anyone can see how it worked. And if you are a tattoo artist, the TheBest.Ink home page shows what I am working on now, and you can request a demo there.
