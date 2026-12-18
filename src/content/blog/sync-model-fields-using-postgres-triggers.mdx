@@ -1,0 +1,137 @@
+---
+title: "Sync model fields using Postgres triggers"
+date: "2022-03-22"
+description: "How to create Postgres triggers for syncing model fields between two different models."
+tags: ["postgres", "django"]
+draft: false
+---
+
+**The goal:** 
+
+Sync some model fields between two different models.
+
+Example scenario:
+
+```
+class PlayerData(models.Model):
+	goals = models.IntegerField()
+	assists = models.IntegerField()
+	tackles = models.IntegerField()
+	# 10 fields more with player data 
+
+
+class PlayerMostRelevantData(models.Model):
+	player_data_id = models.ForeignKey(PlayerData, on_delete=models.CASCADE)
+	goals = models.IntegerField()
+	assists = models.IntegerField()
+```
+
+We want to keep the data of `PlayerData` and `PlayerMostRelevantData` on sync by every create, update and object deletion. 
+
+**Possible solutions:**
+
+Of course for this task we could use [django signals](https://docs.djangoproject.com/en/4.0/topics/signals/) but a more reliable solution would be to make the data synchronisation at database level using [Postgres triggers](https://www.postgresql.org/docs/9.1/sql-createtrigger.html).
+
+Following SQL-Snippet explain what we want to achieve. If you run the statements you will see that inserting a new row in the table called "original" will create a new row with the same content in the table "original_copy".
+
+```
+drop table if exists original;
+create table original(id int, name text);
+drop table if exists original_copy;
+create table original_copy(original_id int PRIMARY KEY, name text);
+
+
+create or replace function trigger_on_example()
+returns trigger language plpgsql as $$
+begin
+    insert into original_copy (original_id, name)
+    values(new.id, new.name)
+    ON CONFLICT (original_id)
+    DO
+        UPDATE SET name = new.name;
+	return new;
+end
+$$;
+
+create trigger trigger_on_example
+before insert or update on original
+for each row execute procedure trigger_on_example();
+
+insert into original (id, name)
+values (1, 'John');
+
+select *
+from original;
+
+select *
+from original_copy;
+```
+
+
+**The solution**
+
+For our example with the `PlayerData` and `PlayerMostRelevantData` we can write a django migration like this that creates the Postgres triggers for us in the database.
+
+```python
+
+from django.db import connection, migrations
+
+
+def create_triggers(apps, schema_editor):
+    with connection.cursor() as cursor:
+        # player data create or update trigger
+        cursor.execute(
+            """
+            create or replace function trigger_on_player_data_create_or_update()
+            returns trigger language plpgsql as $$
+            begin
+               insert into players_playerdata(player_data_id, goals, assists, tackles)
+               values(new.id, new.goals, new.assists, new.tackles)
+               ON CONFLICT (player_data_id)
+               DO
+                   UPDATE SET player_data_id = new.id, goals = new.goals,
+                   assists = new.assists;
+               return new;
+            end
+            $$;
+            create trigger trigger_on_player_data_create_or_update
+            before insert or update on players_playerdata
+            for each row execute procedure trigger_on_player_data_create_or_update();
+            """
+        )
+
+        # player data delete trigger
+        cursor.execute(
+            """
+            create or replace function trigger_on_player_data_delete()
+            returns trigger language plpgsql as $$
+            begin
+               delete from players_playermostrelevantdata where player_data_id=old.id;
+               return NULL;
+            end
+            $$;
+            create trigger trigger_on_player_data_delete
+            before delete on players_playerdata
+            for each row execute procedure trigger_on_player_data_delete();
+            """
+        )
+
+
+class Migration(migrations.Migration):
+
+    dependencies = [
+        ("players", "0001_initial"),
+    ]
+
+    operations = [migrations.RunPython(create_triggers, reverse_code=migrations.RunPython.noop)]
+
+
+```
+
+
+
+Sources and inspiration:
+
+- https://www.postgresqltutorial.com/postgresql-upsert/
+- https://stackoverflow.com/a/40901037
+- https://objectpartners.com/2019/01/24/creating-raw-sql-migrations-in-django/

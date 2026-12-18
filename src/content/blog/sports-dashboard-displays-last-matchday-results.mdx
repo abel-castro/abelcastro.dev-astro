@@ -1,0 +1,22 @@
+---
+title: "The Sports Dashboard now displays the results of the last matchday"
+date: "2024-04-14"
+description: "Discover the latest updates on the Sports Dashboard 2.0 as it now showcases the results of the recent matchday for various European football leagues. Learn how the new task retrieves and processes data, providing convenient insights without navigating through multiple sports news websites."
+tags: ["rest-api", "django", "angular"]
+draft: false
+---
+
+The Sports Dashboard now displays the results of the last matchday.
+
+![Sports Dashboard 2.0](https://i.imgur.com/Zchxi4B.png "Sports Dashboard 2.0")
+
+I've been making some updates to the [Sports Dashboard](https://ng.abelcastro.dev/sports-dashboard) to showcase the results of the latest matchday across available leagues. My aim with this project is to provide a convenient overview of major football leagues in Europe without needing to navigate through sports news websites.
+
+To achieve this, I've implemented a new task that retrieves results data from [APIFootball](https://apifootball.com), processes it into the required format, and then stores it in the database. The code is designed to be adaptable to different data providers and includes a `DataProviderInterface`, allowing to easy use other data providers if it is needed.
+
+This task runs once a day, similar to the task for retrieving standings. The results are now accessible through the endpoint `GET /api/sports/standings/`.
+
+Please note that since the dashboard only displays results from the last matchday, there may be instances where the data appears incomplete if not all games have been played yet.
+
+The code is publicly available [here](https://github.com/abel-castro/abelcastro.dev/tree/main/app/sports).
+Enjoy!

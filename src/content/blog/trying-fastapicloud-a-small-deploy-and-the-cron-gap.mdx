@@ -1,0 +1,67 @@
+---
+title: "Trying fastapi.cloud: a small deploy and the cron gap"
+date: "2026-05-21"
+description: "A short report on deploying a small FastAPI app to fastapi.cloud. Includes a SQLAlchemy fix for Neon and a GitHub Actions workaround for scheduled tasks."
+tags: ["sqlalchemy", "neon", "hosting", "github-actions", "fastapi-cloud", "fastapi", "beta"]
+draft: false
+---
+
+I got beta access to [FastAPI Cloud](https://fastapicloud.com/), the new hosting provider from the FastAPI team. This is a short report of what I deployed and how it went. It is not a full review.
+
+The project I used is a hobby test project. Nothing critical. If it is unavailable I do not care. That made it a good fit for trying a beta hosting provider.
+
+For context: my usual way to deploy a Python app is Docker on a VPS or a dedicated server. I have used Digital Ocean App Platform in the past. The developer experience was great, but I stopped using it because the price was not worth it for my use case. I have not tried Render or other managed Python hosting providers. So this is not a full comparison against managed hosting in general. It is just my experience trying FastAPI Cloud.
+
+## What I deployed
+
+I part of the django app behind [abelcastro.dev](https://github.com/abel-castro/abelcastro.dev) is a small API fetching and serving sports (actually just football) data. To try FastAPI Cloud, I extracted that part into a standalone FastAPI app. The code is here: [github.com/abel-castro/sports-api](https://github.com/abel-castro/sports-api) and the live version of it can be found here [sports-dashboard.abelcastro.dev/](https://sports-dashboard.abelcastro.dev/).
+
+The migration itself was easy with AI help. The original code was simple, and the move to FastAPI plus SQLModel/SQLAlchemy was straightforward.
+
+## The setup: easy start, with Vercel as the reference point
+
+In his [blog post](https://fastapicloud.com/blog/why-fastapi-labs-why-fastapi-cloud/) about starting FastAPI Cloud, Sebastian Ramirez names Vercel, Netlify, and Cloudflare in the frontend world as the kind of developer experience he wanted to bring to Python deployment. Vercel was also the comparison I had in mind when I tried it.
+
+Login and creating a first app were straightforward. It is not as seamless as Vercel today, but for a beta the starting experience is impressive.
+
+One thing I liked is the direct integration with database providers. I connected the app to a Neon Postgres database from inside the FastAPI Cloud setup, and that worked well.
+
+### A small SQLAlchemy and Neon detail
+
+After the app was live, I noticed intermittent database connection errors. This was not a FastAPI Cloud problem. It is how Neon works. Neon suspends idle compute, so connections in the SQLAlchemy pool can become stale and fail on the next request.
+
+The fix was to pass two extra options to `create_engine`:
+
+```python
+engine = create_engine(
+    settings.database_url,
+    pool_pre_ping=True,
+    pool_recycle=1800,
+)
+```
+
+`pool_pre_ping=True` makes SQLAlchemy check that a connection is alive before using it. `pool_recycle=1800` tells the pool to discard connections older than 30 minutes. After this change the errors stopped.
+
+The commit is here if you want to see it: [Fix db connection errors](https://github.com/abel-castro/sports-api/commit/63bc96622d2bf1cb5d70b82f4df184bf29b035ca).
+
+## The main friction: no scheduled tasks yet
+
+The sports API needs a periodic job to refresh data. As far as I can tell, FastAPI Cloud does not support scheduled tasks at the moment.
+
+For this hobby project I used a workaround. A scheduled GitHub Actions workflow calls a protected endpoint on the API. The endpoint checks a token passed in a header, and the token is stored as a GitHub secret. The workflow file and the endpoint are in the same repo linked above.
+
+I want to be clear: this is a hobby pattern, not how I would do it for a real project. GitHub schedules can be delayed under load, there are no built-in retries, long jobs do not fit inside an HTTP request, and observability is split between two platforms. For a real project I would use a task queue with a worker (Celery, RQ, ARQ, Dramatiq) or a managed scheduler.
+
+So my open question for the FastAPI Cloud team is: are proper scheduled tasks on the roadmap?
+
+## Smaller things I missed
+
+Right now you get an auto-assigned subdomain on FastAPI Cloud and there is no custom domain option yet. For a beta this is fine, and I would not complain about it. It is just something to know.
+
+## Summary
+
+For a beta, FastAPI Cloud is impressive. The login and first deploy are easy, and the Neon integration works well (with the small SQLAlchemy tweak above). The one real gap I found was scheduled tasks.
+
+## Looking ahead
+
+I am looking forward to seeing how the product evolves, and what pricing they introduce. Hosting costs money, and at some point the team has to make money from it. In any case, in my opinion they are making a great start.
