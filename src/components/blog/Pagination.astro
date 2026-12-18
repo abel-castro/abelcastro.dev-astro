@@ -1,0 +1,79 @@
+---
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+
+import { blogPageUrl, generatePagination } from '../../lib/pagination';
+
+interface Props {
+    currentPage: number;
+    lastPage: number;
+}
+
+const { currentPage, lastPage } = Astro.props;
+const pages = generatePagination(currentPage, lastPage);
+
+const arrowClass = 'flex h-10 w-10 items-center justify-center rounded-md border';
+const numberClass = 'flex h-10 w-10 items-center justify-center border text-sm';
+---
+
+{
+    lastPage > 1 && (
+        <nav data-testid="pagination" class="inline-flex" aria-label="Pagination">
+            {currentPage <= 1 ? (
+                <span class:list={[arrowClass, 'mr-2 opacity-50 md:mr-4']} data-testid="pagination-back">
+                    <ArrowLeft class="w-4" />
+                </span>
+            ) : (
+                <a
+                    href={blogPageUrl(currentPage - 1)}
+                    class:list={[arrowClass, 'mr-2 hover:bg-teal-700 md:mr-4']}
+                    data-testid="pagination-back"
+                    aria-label="Previous page"
+                    rel="prev"
+                >
+                    <ArrowLeft class="w-4" />
+                </a>
+            )}
+
+            <div class="flex -space-x-px">
+                {pages.map((page, index) => {
+                    const rounded = [
+                        (index === 0 || pages.length === 1) && 'rounded-l-md',
+                        (index === pages.length - 1 || pages.length === 1) && 'rounded-r-md',
+                    ];
+                    if (page === '...') {
+                        return <span class:list={[numberClass, rounded]}>...</span>;
+                    }
+                    if (page === currentPage) {
+                        return (
+                            <span class:list={[numberClass, rounded, 'z-10 bg-teal-500']} aria-current="page">
+                                {page}
+                            </span>
+                        );
+                    }
+                    return (
+                        <a href={blogPageUrl(page)} class:list={[numberClass, rounded, 'hover:bg-teal-700']}>
+                            {page}
+                        </a>
+                    );
+                })}
+            </div>
+
+            {currentPage >= lastPage ? (
+                <span class:list={[arrowClass, 'ml-2 opacity-50 md:ml-4']} data-testid="pagination-forward">
+                    <ArrowRight class="w-4" />
+                </span>
+            ) : (
+                <a
+                    href={blogPageUrl(currentPage + 1)}
+                    class:list={[arrowClass, 'ml-2 hover:bg-teal-700 md:ml-4']}
+                    data-testid="pagination-forward"
+                    aria-label="Next page"
+                    rel="next"
+                >
+                    <ArrowRight class="w-4" />
+                </a>
+            )}
+        </nav>
+    )
+}

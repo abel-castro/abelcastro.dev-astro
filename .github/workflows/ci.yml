@@ -1,0 +1,41 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+jobs:
+    check-build-test:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            # Chromium is needed to render mermaid diagrams at build time
+            # and to run the e2e tests.
+            - name: Install Chromium
+              run: pnpm exec playwright install --with-deps chromium
+
+            - name: Type and content check
+              run: pnpm check
+
+            # Fails when a post has invalid frontmatter or MDX.
+            - name: Build the real site
+              run: pnpm build
+
+            - name: Build the site with the test fixtures
+              run: pnpm build:fixtures
+
+            - name: Run e2e tests
+              run: pnpm test:e2e

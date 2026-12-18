@@ -1,0 +1,14 @@
+---
+interface Props {
+    href?: string;
+    /** Render the title as <h1>. Use it on pages that have no other <h1>. */
+    asHeading?: boolean;
+}
+
+const { href = '/', asHeading = false } = Astro.props;
+const Tag = asHeading ? 'h1' : 'p';
+---
+
+<Tag class="rainbow-text content-center text-center text-3xl font-bold sm:text-left">
+    <a href={href}>abelcastro.dev</a>
+</Tag>

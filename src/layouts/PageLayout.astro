@@ -1,0 +1,26 @@
+---
+// Layout for the blog, the tag pages and the privacy policy:
+// header with the site title, content in the middle, footer.
+import BlogHeader from '../components/blog/BlogHeader.astro';
+import Footer from '../components/Footer.astro';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+    title: string;
+    description: string;
+    /** Render the site title in the header as <h1> (for pages without their own <h1>). */
+    titleAsHeading?: boolean;
+}
+
+const { title, description, titleAsHeading = false } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+    <BlogHeader titleAsHeading={titleAsHeading} />
+    <main class="grow p-4">
+        <div class="mx-auto max-w-4xl">
+            <slot />
+        </div>
+    </main>
+    <Footer />
+</BaseLayout>

@@ -1,0 +1,14 @@
+---
+// Fallback for MERMAID_STRATEGY=pre-mermaid (see astro.config.mjs).
+// With the default build-time rendering there is no <pre class="mermaid">
+// on the page, so mermaid is never downloaded.
+---
+
+<script>
+    const diagrams = document.querySelectorAll<HTMLElement>('pre.mermaid');
+    if (diagrams.length > 0) {
+        const { default: mermaid } = await import('mermaid');
+        mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict' });
+        await mermaid.run({ nodes: diagrams });
+    }
+</script>

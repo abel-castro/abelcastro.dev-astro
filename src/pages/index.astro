@@ -1,0 +1,28 @@
+---
+import Footer from '../components/Footer.astro';
+import AboutSection from '../components/home/AboutSection.astro';
+import BlogSection from '../components/home/BlogSection.astro';
+import HeroSection from '../components/home/HeroSection.astro';
+import HomeHeader from '../components/home/HomeHeader.astro';
+import ProjectsSection from '../components/home/ProjectsSection.astro';
+import Separator from '../components/Separator.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_TITLE } from '../lib/posts';
+---
+
+<BaseLayout
+    title={SITE_TITLE}
+    description="Hi! I’m Abel, a Full Stack Developer who loves coding and technology in general."
+>
+    <HomeHeader />
+    <main>
+        <HeroSection />
+        <Separator />
+        <AboutSection />
+        <Separator />
+        <BlogSection />
+        <Separator />
+        <ProjectsSection />
+    </main>
+    <Footer />
+</BaseLayout>

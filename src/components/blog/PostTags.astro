@@ -1,0 +1,26 @@
+---
+import { tagSlug } from '../../lib/posts';
+
+interface Props {
+    tags: string[];
+}
+
+const { tags } = Astro.props;
+---
+
+{
+    tags.length > 0 && (
+        <ul class="mb-2 flex max-w-full flex-wrap gap-2" aria-label="Tags">
+            {tags.map((tag) => (
+                <li>
+                    <a
+                        href={`/blog/tags/${tagSlug(tag)}`}
+                        class="block max-w-full rounded bg-sky-100 px-2 py-1 text-xs break-words text-gray-800 hover:bg-sky-300"
+                    >
+                        {tag}
+                    </a>
+                </li>
+            ))}
+        </ul>
+    )
+}
