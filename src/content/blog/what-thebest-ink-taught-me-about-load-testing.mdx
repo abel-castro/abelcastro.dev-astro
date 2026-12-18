@@ -60,7 +60,7 @@ At the end, k6 prints one row per level: how many visitors started, how many app
 
 ## Testing staging, not my laptop
 
-My first load test ran against a local copy of the server, with images on the local disk. It was useful for finding the limit in the old design, but it could not answer the real question. Locally there is no bucket, no real network and no real upload. So in [the pull request for this test](https://github.com/abel-castro/thebest.ink/pull/480) I moved it to staging, with real uploads to the real bucket.
+My first load test ran against a local copy of the server, with images on the local disk. It was useful for finding the limit in the old design, but it could not answer the real question. Locally there is no bucket, no real network and no real upload. So I moved it to staging, with real uploads to the real bucket.
 
 Running a load test against a shared server needs some care. Two things were in the way:
 
