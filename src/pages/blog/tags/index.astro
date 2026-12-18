@@ -1,4 +1,5 @@
 ---
+import PageIntro from '../../../components/PageIntro.astro';
 import PageLayout from '../../../layouts/PageLayout.astro';
 import { getPosts, groupByTag, SITE_TITLE } from '../../../lib/posts';
 
@@ -6,17 +7,18 @@ const tags = groupByTag(await getPosts());
 ---
 
 <PageLayout title={`tags | ${SITE_TITLE}`} description="All tags of the posts on my blog.">
-    <h1 class="mb-8 text-2xl font-bold">Tags</h1>
+    <PageIntro eyebrow={`${tags.size} tags`} title="Tags" />
     {tags.size === 0 && <p>No tags yet.</p>}
-    <ul class="flex flex-wrap gap-3" data-testid="tag-list">
+    <ul class="flex flex-wrap gap-2" data-testid="tag-list">
         {
             [...tags.entries()].map(([slug, tag]) => (
                 <li>
                     <a
                         href={`/blog/tags/${slug}`}
-                        class="block rounded bg-sky-100 px-3 py-1 text-sm text-gray-800 hover:bg-sky-300"
+                        class="inline-flex h-11 items-center gap-2 rounded-[10px] border border-control px-3.5 font-mono text-sm text-slate-200 transition duration-200 hover:border-accent hover:text-accent"
                     >
-                        {tag.name} ({tag.posts.length})
+                        #{tag.name}
+                        <span class="text-xs text-slate-500">{tag.posts.length}</span>
                     </a>
                 </li>
             ))

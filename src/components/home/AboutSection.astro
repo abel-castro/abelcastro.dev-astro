@@ -4,66 +4,54 @@ import Database from '@lucide/astro/icons/database';
 import Languages from '@lucide/astro/icons/languages';
 import TestTube from '@lucide/astro/icons/test-tube';
 
-import Card from '../Card.astro';
+import Section from './Section.astro';
 
 const skills = [
-    { icon: Code, title: 'Frontend Development', description: 'React, Next.js' },
-    { icon: Database, title: 'Backend Development', description: 'Django, FastAPI, NestJS' },
+    { icon: Code, title: 'Frontend development', description: 'React, Next.js, Astro' },
+    { icon: Database, title: 'Backend development', description: 'Django, FastAPI, NestJS' },
     { icon: TestTube, title: 'Testing', description: 'pytest, vitest, jest, Playwright' },
     { icon: Languages, title: 'Languages', description: 'Spanish, German, English' },
 ];
 ---
 
-<section id="about-me" class="py-20">
-    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="mb-16 text-center">
-            <h2 class="mb-4 text-3xl font-bold sm:text-4xl">About Me</h2>
-            <p class="mx-auto max-w-3xl text-xl text-pretty">
-                I'm passionate about creating innovative solutions mostly using languages
-                like Python and TypeScript. I build robust, well-tested applications and
-                follow Test-Driven Development (TDD) practices.
+<Section id="about-me" eyebrow="10+ years full stack" title="About me">
+    <Fragment slot="intro">
+        I'm passionate about creating innovative solutions mostly using languages like Python and
+        TypeScript. I build robust, well-tested applications and follow Test-Driven Development
+        (TDD) practices.
+    </Fragment>
+
+    <div class="grid items-start gap-12 lg:grid-cols-2 lg:gap-16">
+        <div class="flex flex-col gap-4 leading-[1.75] text-slate-300">
+            <h3 class="text-xl leading-[1.35] font-semibold text-slate-100">My journey</h3>
+            <p>
+                In my more than 10 years as a Full Stack Developer, I've had the privilege of
+                working with many smart and talented people. Thanks to them, I've learned to see
+                software development as a craft that requires dedication, continuous learning, and
+                great attention to detail.
+            </p>
+            <p>
+                At the same time, I've learned that building software is a team effort that
+                depends on collaboration, clear communication, and empathy. It's crucial to find
+                the right balance between these aspects to deliver successful solutions while
+                maintaining a sense of fulfillment and confidence in the work we do.
+            </p>
+            <p>
+                These learnings form the foundation of my approach to software development:
+                craftsmanship, collaboration, and a strong focus on delivering real value.
             </p>
         </div>
 
-        <div class="mb-16 grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
-            <div class="space-y-6">
-                <h3 class="text-2xl font-semibold">My Journey</h3>
-                <p class="leading-relaxed">
-                    In my more than 10 years as a Full Stack Developer, I've had the
-                    privilege of working with many smart and talented people. Thanks to
-                    them, I've learned to see software development as a craft that
-                    requires dedication, continuous learning, and great attention to
-                    detail.
-                </p>
-                <p class="leading-relaxed">
-                    At the same time, I've learned that building software is a team effort
-                    that depends on collaboration, clear communication, and empathy. It's
-                    crucial to find the right balance between these aspects to deliver
-                    successful solutions while maintaining a sense of fulfillment and
-                    confidence in the work we do.
-                </p>
-                <p class="leading-relaxed">
-                    These learnings form the foundation of my approach to software
-                    development: craftsmanship, collaboration, and a strong focus on
-                    delivering real value.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                {
-                    skills.map((skill) => (
-                        <Card class="group transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-                            <div class="px-6 text-center">
-                                <div class="mb-4 flex justify-center transition-transform group-hover:scale-110">
-                                    <skill.icon class="h-8 w-8" />
-                                </div>
-                                <h4 class="mb-2 font-semibold">{skill.title}</h4>
-                                <p class="text-sm">{skill.description}</p>
-                            </div>
-                        </Card>
-                    ))
-                }
-            </div>
-        </div>
+        <ul class="grid gap-4 sm:grid-cols-2">
+            {skills.map((skill) => (
+                <li class="flex flex-col gap-1 rounded-2xl border border-line bg-card p-5">
+                    <span class="mb-3 inline-flex size-10 items-center justify-center rounded-[10px] bg-accent/12 text-accent">
+                        <skill.icon size={20} stroke-width={1.75} />
+                    </span>
+                    <span class="font-semibold text-slate-100">{skill.title}</span>
+                    <span class="text-sm text-slate-400">{skill.description}</span>
+                </li>
+            ))}
+        </ul>
     </div>
-</section>
+</Section>

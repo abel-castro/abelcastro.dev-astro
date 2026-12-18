@@ -1,0 +1,128 @@
+---
+// A project card. The first project is shown as a wide "featured" card.
+// The buttons come from the project data:
+//   liveUrl to a post on this site -> "Read the post"
+//   other liveUrl                  -> "Visit <host>" (primary)
+//   storyUrl                       -> "Read the story"
+//   githubUrl                      -> "Source code"
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import type { CollectionEntry } from 'astro:content';
+
+import { buttonClass, chipClass } from '../../lib/ui';
+import GitHubIcon from '../icons/GitHubIcon.astro';
+
+interface Props {
+    project: CollectionEntry<'projects'>['data'];
+    featured?: boolean;
+}
+
+const { project, featured = false } = Astro.props;
+
+type Action = { label: string; href: string; kind: 'visit' | 'post' | 'code' };
+const actions: Action[] = [];
+if (project.liveUrl) {
+    const url = new URL(project.liveUrl);
+    if (url.hostname === 'abelcastro.dev' && url.pathname.startsWith('/blog/')) {
+        actions.push({ label: 'Read the post', href: url.pathname, kind: 'post' });
+    } else {
+        actions.push({ label: `Visit ${url.hostname}`, href: project.liveUrl, kind: 'visit' });
+    }
+}
+if (project.storyUrl) {
+    actions.push({ label: 'Read the story', href: project.storyUrl, kind: 'post' });
+}
+if (project.githubUrl) {
+    actions.push({ label: 'Source code', href: project.githubUrl, kind: 'code' });
+}
+---
+
+<article
+    class:list={[
+        'flex overflow-hidden rounded-2xl border border-line bg-card',
+        featured ? 'flex-col-reverse lg:flex-row' : 'flex-col',
+    ]}
+>
+    <div
+        class:list={[
+            'flex min-w-0 flex-col gap-3',
+            featured ? 'justify-center gap-4 p-6 sm:p-8 lg:basis-2/5' : 'flex-1 p-6',
+        ]}
+    >
+        {featured && <p class="eyebrow">Featured project</p>}
+        <h3
+            class:list={[
+                'font-semibold tracking-[-0.01em] text-slate-100',
+                featured ? 'text-2xl leading-[1.3]' : 'text-xl leading-[1.35]',
+            ]}
+        >
+            {project.title}
+        </h3>
+        <p
+            class:list={[
+                'leading-[1.65]',
+                featured ? 'text-base text-slate-300' : 'text-[15px] text-slate-400',
+            ]}
+        >
+            {project.description}
+        </p>
+        {
+            project.technologies.length > 0 && (
+                <p class="flex flex-wrap gap-1.5">
+                    {project.technologies.map((tech) => (
+                        <span class={chipClass}>{tech}</span>
+                    ))}
+                </p>
+            )
+        }
+        {
+            actions.length > 0 && (
+                <div class:list={['flex flex-wrap gap-2 pt-2', !featured && 'mt-auto']}>
+                    {actions.map((action) => (
+                        <a
+                            href={action.href}
+                            class={buttonClass(action.kind === 'visit' ? 'primary' : 'outline')}
+                            {...(action.kind !== 'post' && {
+                                target: '_blank',
+                                rel: 'noopener noreferrer',
+                            })}
+                        >
+                            {action.kind === 'code' && (
+                                <GitHubIcon class="size-4" stroke-width="1.75" />
+                            )}
+                            {action.label}
+                            {action.kind === 'visit' && <ArrowUpRight size={16} stroke-width={2} />}
+                            {action.kind === 'post' && <ArrowRight size={16} stroke-width={1.75} />}
+                        </a>
+                    ))}
+                </div>
+            )
+        }
+    </div>
+
+    {
+        featured ? (
+            <div class="flex min-w-0 items-center justify-center bg-panel p-4 sm:p-6 lg:basis-3/5">
+                <img
+                    src={project.image}
+                    alt={`Screenshot of ${project.title}`}
+                    width="1280"
+                    height="490"
+                    loading="lazy"
+                    class="block h-auto w-full rounded-[10px] border border-white/8"
+                />
+            </div>
+        ) : (
+            <div class="order-first border-b border-line bg-panel px-5 pt-5">
+                <img
+                    src={project.image}
+                    alt={`Screenshot of ${project.title}`}
+                    width="1600"
+                    height="900"
+                    loading="lazy"
+                    class="block aspect-video w-full rounded-t-lg object-cover object-top-left"
+                />
+            </div>
+        )
+    }
+</article>

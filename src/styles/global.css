@@ -1,11 +1,26 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
 
 /* Typography settings from the Next.js site (tailwind.config.ts there). */
 @config '../../tailwind.config.mjs';
 
 @theme {
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Colors of the homepage design (see the Foundations board of the redesign). */
+    --color-page: #0b1220;
+    --color-card: #111a2d;
+    --color-card-hover: #131e35;
+    --color-panel: #16213a;
+    --color-frame: #0e1628;
+    --color-edge: #1a2438;
+    --color-line: #1e293b;
+    --color-chip: #243049;
+    --color-control: #2a3650;
+    --color-accent: #2dd4bf;
+    --color-on-accent: #042f2e;
 }
 
 /*
@@ -25,61 +40,28 @@
     [role='button']:not(:disabled) {
         cursor: pointer;
     }
+
+    a:focus-visible,
+    button:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 3px;
+    }
 }
 
-.rainbow-text {
-    transition:
-        color 0.5s ease,
-        text-shadow 0.5s ease;
-}
-
-.rainbow-text:hover {
-    animation: rainbow-animation 3s infinite;
-    transition:
-        color 0.5s ease,
-        text-shadow 0.5s ease;
-}
-
-@keyframes rainbow-animation {
-    0%,
-    100% {
-        color: #a855f7;
-        text-shadow: 0 0 20px rgba(168, 85, 247, 0.7);
-    } /* purple-500 */
-    16% {
-        color: #6366f1;
-        text-shadow: 0 0 20px rgba(99, 102, 241, 0.7);
-    } /* indigo-500 */
-    32% {
-        color: #3b82f6;
-        text-shadow: 0 0 20px rgba(59, 130, 246, 0.7);
-    } /* blue-500 */
-    48% {
-        color: #22c55e;
-        text-shadow: 0 0 20px rgba(34, 197, 94, 0.7);
-    } /* green-500 */
-    64% {
-        color: #eab308;
-        text-shadow: 0 0 20px rgba(234, 179, 8, 0.7);
-    } /* amber-500 */
-    80% {
-        color: #f97316;
-        text-shadow: 0 0 20px rgba(249, 115, 22, 0.7);
-    } /* orange-500 */
-    96% {
-        color: #ef4444;
-        text-shadow: 0 0 20px rgba(239, 68, 68, 0.7);
-    } /* red-500 */
-}
-
-@utility link {
-    @apply text-teal-500 no-underline hover:text-teal-700;
+/* Small uppercase label above a heading, for example "Side projects". */
+@utility eyebrow {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent);
 }
 
 /* Mermaid diagrams: inline SVG from the build, or <pre class="mermaid"> in the browser. */
 .from-markdown svg[id^='mermaid-'],
 .from-markdown pre.mermaid {
-    @apply my-6 block rounded-md bg-slate-950 p-4;
+    @apply my-6 block rounded-[10px] border border-line bg-frame p-4;
 }
 
 /*

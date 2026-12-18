@@ -3,20 +3,27 @@ import type { GetStaticPaths, Page } from 'astro';
 
 import Pagination from '../../components/blog/Pagination.astro';
 import PostList from '../../components/blog/PostList.astro';
+import PageIntro from '../../components/PageIntro.astro';
 import PageLayout from '../../layouts/PageLayout.astro';
 import { getPosts, POSTS_PER_PAGE, type Post, SITE_TITLE } from '../../lib/posts';
 
 // Page 1 is /blog, page 2 is /blog/2, and so on.
 export const getStaticPaths = (async ({ paginate }) => {
     const posts = await getPosts();
-    return paginate(posts, { pageSize: POSTS_PER_PAGE });
+    const firstYear = posts.at(-1)?.data.date.getUTCFullYear();
+    return paginate(posts, { pageSize: POSTS_PER_PAGE, props: { firstYear } });
 }) satisfies GetStaticPaths;
 
 interface Props {
     page: Page<Post>;
+    firstYear?: number;
 }
 
-const { page } = Astro.props;
+const { page, firstYear } = Astro.props;
+const eyebrow =
+    page.currentPage > 1
+        ? `Page ${page.currentPage} of ${page.lastPage}`
+        : `${page.total} posts since ${firstYear}`;
 const title =
     page.currentPage === 1
         ? `blog | ${SITE_TITLE}`
@@ -26,8 +33,11 @@ const title =
 <PageLayout
     title={title}
     description="My personal blog where I (and LLMs 🤖) write about coding-related topics."
-    titleAsHeading
 >
+    <PageIntro eyebrow={eyebrow} title="My blog">
+        In my blog I (and LLMs) write about coding-related topics. All opinions expressed here are
+        my own.
+    </PageIntro>
     <PostList posts={page.data} />
     <div class="mt-12 flex w-full justify-center">
         <Pagination currentPage={page.currentPage} lastPage={page.lastPage} />

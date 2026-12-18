@@ -23,9 +23,9 @@ test('home page loads with all sections', async ({ page }) => {
     await expect(page.getByTestId('projects').locator('h3')).toHaveCount(3);
 });
 
-test('"To the blog" opens the blog', async ({ page }) => {
+test('"All posts" opens the blog', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'To the blog' }).click();
+    await page.getByRole('link', { name: 'All posts' }).click();
     await expect(page).toHaveURL(/\/blog$/);
     await expect(page).toHaveTitle('blog | abelcastro.dev');
 });
@@ -42,7 +42,21 @@ test('mobile menu opens and closes', async ({ page, isMobile }) => {
     await expect(menu).toBeVisible();
     await expect(button).toHaveAttribute('aria-expanded', 'true');
 
-    await menu.getByRole('link', { name: 'My projects' }).click();
+    await menu.getByRole('link', { name: 'Projects' }).click();
     await expect(menu).toBeHidden();
     await expect(page).toHaveURL(/#projects$/);
+});
+
+test('project buttons come from the project data', async ({ page }) => {
+    await page.goto('/');
+    const projects = page.getByTestId('projects');
+
+    // An external liveUrl gives a "Visit" button, a liveUrl to a post on this site
+    // gives "Read the post", and a githubUrl gives "Source code".
+    await expect(projects.getByRole('link', { name: 'Visit thebest.ink' })).toBeVisible();
+    await expect(projects.getByRole('link', { name: 'Read the post' })).toHaveAttribute(
+        'href',
+        '/blog/my-self-made-hosted-google-analytics-alternative',
+    );
+    await expect(projects.getByRole('link', { name: 'Source code' })).toHaveCount(2);
 });

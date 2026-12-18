@@ -13,7 +13,7 @@ const { frontmatter } = Astro.props;
 ---
 
 <PageLayout title={frontmatter.title} description={frontmatter.description}>
-    <div class="from-markdown max-w-none">
+    <div class="from-markdown mx-auto max-w-3xl">
         <slot />
     </div>
 </PageLayout>

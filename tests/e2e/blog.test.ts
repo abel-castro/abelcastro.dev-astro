@@ -9,7 +9,7 @@ test('blog list paginates', async ({ page }) => {
 
     await expect(page).toHaveTitle('blog | abelcastro.dev');
     await expect(
-        page.getByRole('heading', { level: 1, name: 'abelcastro.dev' }),
+        page.getByRole('heading', { level: 1, name: 'My blog' }),
     ).toBeVisible();
     await expect(posts(page)).toHaveCount(10);
 

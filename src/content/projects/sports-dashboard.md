@@ -1,6 +1,6 @@
 ---
 title: Sports Dashboard
-description: Small app that displays the results and standings of the most popular football (soccer) leagues in Europa.
+description: Small app that displays the results and standings of the most popular football (soccer) leagues in Europe.
 image: /images/sports-dashboard.png
 technologies:
   - Next.js

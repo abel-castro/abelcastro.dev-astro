@@ -44,3 +44,12 @@ export function groupByTag(posts: Post[]): Map<string, { name: string; posts: Po
 export function formatDate(date: Date): string {
     return date.toISOString().slice(0, 10);
 }
+
+/** Average reading speed used for the "N min read" label. */
+export const WORDS_PER_MINUTE = 230;
+
+/** Reading time of a post in whole minutes, at least 1. */
+export function readingMinutes(post: Post): number {
+    const words = (post.body ?? '').split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+}

@@ -7,5 +7,6 @@ technologies:
   - Tailwind CSS
   - Django
 liveUrl: https://thebest.ink
+storyUrl: /blog/i-created-a-side-project-to-grow-as-a-developer-it-became-something-i-am-proud-of
 order: 1
 ---

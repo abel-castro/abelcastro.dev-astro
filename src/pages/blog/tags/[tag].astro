@@ -2,6 +2,7 @@
 import type { GetStaticPaths } from 'astro';
 
 import PostList from '../../../components/blog/PostList.astro';
+import PageIntro from '../../../components/PageIntro.astro';
 import PageLayout from '../../../layouts/PageLayout.astro';
 import { getPosts, groupByTag, type Post, SITE_TITLE } from '../../../lib/posts';
 
@@ -25,6 +26,9 @@ const { name, posts } = Astro.props;
     title={`Posts tagged "${name}" | ${SITE_TITLE}`}
     description={`Posts about ${name} on my blog.`}
 >
-    <h1 class="mb-8 text-2xl font-bold">Posts tagged "{name}"</h1>
+    <PageIntro
+        eyebrow={posts.length === 1 ? '1 post' : `${posts.length} posts`}
+        title={`Posts tagged "${name}"`}
+    />
     <PostList posts={posts} />
 </PageLayout>

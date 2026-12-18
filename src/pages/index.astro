@@ -5,7 +5,6 @@ import BlogSection from '../components/home/BlogSection.astro';
 import HeroSection from '../components/home/HeroSection.astro';
 import HomeHeader from '../components/home/HomeHeader.astro';
 import ProjectsSection from '../components/home/ProjectsSection.astro';
-import Separator from '../components/Separator.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE_TITLE } from '../lib/posts';
 ---
@@ -15,13 +14,10 @@ import { SITE_TITLE } from '../lib/posts';
     description="Hi! I’m Abel, a Full Stack Developer who loves coding and technology in general."
 >
     <HomeHeader />
-    <main>
+    <main class="text-slate-300">
         <HeroSection />
-        <Separator />
         <AboutSection />
-        <Separator />
         <BlogSection />
-        <Separator />
         <ProjectsSection />
     </main>
     <Footer />

@@ -1,7 +1,6 @@
 ---
-import { formatDate, type Post } from '../../lib/posts';
-import Separator from '../Separator.astro';
-import PostTags from './PostTags.astro';
+import type { Post } from '../../lib/posts';
+import PostCard from './PostCard.astro';
 
 interface Props {
     posts: Post[];
@@ -10,33 +9,11 @@ interface Props {
 const { posts } = Astro.props;
 ---
 
-<div id="post-container" data-testid="post-container">
-    {posts.length === 0 && <p>No posts yet.</p>}
-    {
-        posts.map((post, index) => (
-            <>
-                <article class="post-element mb-8">
-                    <h2 class="mb-2 text-2xl font-bold text-sky-500 hover:text-sky-700">
-                        <a href={`/blog/${post.id}`}>{post.data.title}</a>
-                    </h2>
-                    <p class="text-sm">
-                        <time datetime={post.data.date.toISOString()}>
-                            {formatDate(post.data.date)}
-                        </time>
-                        {post.data.draft && (
-                            <span class="ml-2 rounded bg-amber-300 px-2 py-0.5 text-xs text-gray-900">
-                                draft
-                            </span>
-                        )}
-                    </p>
-                    <PostTags tags={post.data.tags} />
-                    <p class="mt-4">{post.data.description}</p>
-                    <a href={`/blog/${post.id}`} class="link mt-2 inline-block">
-                        Read more
-                    </a>
-                </article>
-                {index < posts.length - 1 && <Separator />}
-            </>
-        ))
-    }
+{posts.length === 0 && <p>No posts yet.</p>}
+<div
+    id="post-container"
+    data-testid="post-container"
+    class="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
+>
+    {posts.map((post) => <PostCard post={post} headingLevel={2} class="post-element" />)}
 </div>

@@ -1,61 +1,68 @@
 ---
-import { formatDate, getPosts } from '../../lib/posts';
-import { buttonClass } from '../../lib/ui';
-import Card from '../Card.astro';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
 
-const latestPosts = (await getPosts()).slice(0, 3);
+import { getPosts } from '../../lib/posts';
+import { buttonClass } from '../../lib/ui';
+import PostCard from '../blog/PostCard.astro';
+import Section from './Section.astro';
+
+const posts = await getPosts();
+const latestPosts = posts.slice(0, 3);
+const firstYear = posts.at(-1)?.data.date.getUTCFullYear();
+const eyebrow = firstYear ? `${posts.length} posts since ${firstYear}` : 'Blog';
+
+const timeline = [
+    { year: '2021', text: 'Django, Django templates and Bootstrap. Later htmx and a REST API.' },
+    { year: '2024', text: 'Re-implemented with Next.js.' },
+    { year: '2026', text: 'The blog and this page are one static Astro site.', current: true },
+];
 ---
 
-<section id="blog" class="py-20">
-    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="mb-16 text-center">
-            <h2 class="mb-4 text-3xl font-bold sm:text-4xl">My Blog</h2>
-            <div class="mx-auto max-w-3xl space-y-4">
-                <p class="text-xl text-pretty">
-                    In my blog I (and LLMs) write about coding-related topics.
-                </p>
-                <p class="leading-relaxed">
-                    The primary goal of my blog has always been to experiment and explore
-                    new technologies rather than getting more views.
-                </p>
-                <p class="leading-relaxed">
-                    The initial version of my blog was launched in 2021 using Django,
-                    Django templates, and Bootstrap. Over time, the blog evolved
-                    significantly: it incorporated htmx and even implemented a REST API.
-                    Both the blog and this page were part of the same Django project.
-                </p>
-                <p class="leading-relaxed">
-                    But similarly to my career path, the blog and the frameworks I work
-                    with have evolved significantly. When I discovered the charm of
-                    Next.js, I re-implemented it using Next.js. Today, the blog and this
-                    page are one static Astro site. Check it out using the link below!
-                </p>
-                <p class="leading-relaxed">
-                    Please note that all opinions expressed on the blog are my own.
-                </p>
+<Section id="blog" eyebrow={eyebrow} title="My blog">
+    <Fragment slot="intro">
+        In my blog I (and LLMs) write about coding-related topics. The primary goal of my blog has
+        always been to experiment and explore new technologies rather than getting more views.
+    </Fragment>
+    <a slot="action" href="/blog" class={buttonClass('outline', 'md')}>
+        All posts
+        <ArrowRight size={16} stroke-width={1.75} />
+    </a>
+
+    {
+        latestPosts.length > 0 && (
+            <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-testid="latest-posts">
+                {latestPosts.map((post) => (
+                    <PostCard post={post} />
+                ))}
             </div>
-        </div>
+        )
+    }
 
-        {
-            latestPosts.length > 0 && (
-                <div class="mb-12 grid grid-cols-1 gap-8 md:grid-cols-3" data-testid="latest-posts">
-                    {latestPosts.map((post) => (
-                        <Card class="transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-                            <div class="space-y-2 px-6">
-                                <p class="text-sm text-slate-300">{formatDate(post.data.date)}</p>
-                                <h3 class="text-xl font-bold text-sky-500 hover:text-sky-700">
-                                    <a href={`/blog/${post.id}`}>{post.data.title}</a>
-                                </h3>
-                                <p class="text-sm leading-relaxed">{post.data.description}</p>
-                            </div>
-                        </Card>
-                    ))}
-                </div>
-            )
-        }
-
-        <div class="text-center">
-            <a href="/blog" class={buttonClass('primary', 'md')}>To the blog</a>
+    <div
+        class="mt-6 grid gap-x-12 gap-y-6 rounded-2xl border border-line bg-frame p-6 lg:grid-cols-[220px_1fr]"
+    >
+        <div class="flex flex-col gap-1.5">
+            <h3 class="eyebrow">How this blog evolved</h3>
+            <p class="text-sm leading-[1.6] text-slate-400">
+                All opinions expressed on the blog are my own.
+            </p>
         </div>
+        <ol class="grid gap-x-8 gap-y-5 sm:grid-cols-3">
+            {timeline.map((step) => (
+                <li class="flex flex-col gap-1">
+                    <span class="flex items-center gap-2 font-mono text-[13px] font-medium text-slate-100">
+                        <span
+                            class:list={[
+                                'size-2 rounded-full',
+                                step.current ? 'bg-accent' : 'border-2 border-slate-600',
+                            ]}
+                            aria-hidden="true"
+                        />
+                        {step.year}
+                    </span>
+                    <span class="text-sm leading-[1.6] text-slate-400">{step.text}</span>
+                </li>
+            ))}
+        </ol>
     </div>
-</section>
+</Section>

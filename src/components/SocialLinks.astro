@@ -1,0 +1,26 @@
+---
+// GitHub, LinkedIn and email as 44px icon buttons. Used in the header and the footer.
+import Mail from '@lucide/astro/icons/mail';
+
+import { iconButtonClass } from '../lib/ui';
+import GitHubIcon from './icons/GitHubIcon.astro';
+import LinkedInIcon from './icons/LinkedInIcon.astro';
+---
+
+<a
+    href="https://github.com/abel-castro"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="GitHub"
+    class={iconButtonClass}><GitHubIcon class="size-5" stroke-width="1.75" /></a
+>
+<a
+    href="https://linkedin.com/in/abelcastrodev"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="LinkedIn"
+    class={iconButtonClass}><LinkedInIcon class="size-5" stroke-width="1.75" /></a
+>
+<a href="mailto:hi@abelcastro.dev" aria-label="Email" class={iconButtonClass}
+    ><Mail size={20} stroke-width={1.75} /></a
+>

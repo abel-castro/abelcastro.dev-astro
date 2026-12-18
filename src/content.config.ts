@@ -29,6 +29,8 @@ const projects = defineCollection({
         technologies: z.array(z.string()).default([]),
         liveUrl: z.url().optional(),
         githubUrl: z.url().optional(),
+        // Path of a blog post about the project, for example /blog/my-post
+        storyUrl: z.string().startsWith('/blog/').optional(),
         // Lower numbers are shown first
         order: z.number().int(),
     }),

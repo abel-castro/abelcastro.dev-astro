@@ -1,102 +1,42 @@
 ---
-import ExternalLink from '@lucide/astro/icons/external-link';
 import { getCollection } from 'astro:content';
 
 import { buttonClass } from '../../lib/ui';
-import Card from '../Card.astro';
 import GitHubIcon from '../icons/GitHubIcon.astro';
+import ProjectCard from './ProjectCard.astro';
+import Section from './Section.astro';
 
-const projects = (await getCollection('projects')).sort(
+const [featured, ...others] = (await getCollection('projects')).sort(
     (a, b) => a.data.order - b.data.order,
 );
 ---
 
-<section id="projects" class="py-20">
-    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="mb-16 text-center">
-            <h2 class="mb-4 text-3xl font-bold sm:text-4xl">My Projects</h2>
-            <p class="mx-auto max-w-3xl text-xl text-pretty">
-                One of my favorites ways to learn and grow as a developer is by building
-                side projects. Here are some of them:
-            </p>
-        </div>
+<Section id="projects" eyebrow="Side projects" title="My projects">
+    <Fragment slot="intro">
+        One of my favorite ways to learn and grow as a developer is by building side projects. Here
+        are some of them.
+    </Fragment>
+    <a
+        slot="action"
+        href="https://github.com/abel-castro"
+        target="_blank"
+        rel="noopener noreferrer"
+        class={buttonClass('outline', 'md')}
+    >
+        <GitHubIcon class="size-4" stroke-width="1.75" />
+        All projects on GitHub
+    </a>
 
-        <div class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3" data-testid="projects">
-            {
-                projects.map(({ data: project }) => (
-                    <Card class="group overflow-hidden pt-0 transition-all duration-300 hover:-translate-y-2 hover:shadow-xl">
-                        <div class="relative overflow-hidden">
-                            <img
-                                src={project.image}
-                                alt={project.title}
-                                width="400"
-                                height="200"
-                                loading="lazy"
-                                class="h-48 w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            />
-                            <div class="absolute inset-0 bg-linear-to-t from-black/50 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                        </div>
-
-                        <div class="px-6">
-                            <h3 class="text-xl leading-none font-semibold">{project.title}</h3>
-                        </div>
-
-                        <div class="space-y-4 px-6">
-                            <p class="text-sm leading-relaxed">{project.description}</p>
-
-                            <div class="flex flex-wrap gap-2">
-                                {project.technologies.map((tech) => (
-                                    <span class="inline-flex items-center justify-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-800">
-                                        {tech}
-                                    </span>
-                                ))}
-                            </div>
-
-                            <div class="flex gap-2 pt-2">
-                                {project.liveUrl && (
-                                    <a
-                                        href={project.liveUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class={buttonClass('primary', 'sm', 'flex-1')}
-                                    >
-                                        <ExternalLink class="mr-2 h-3 w-3" />
-                                        See More
-                                    </a>
-                                )}
-                                {project.githubUrl && (
-                                    <a
-                                        href={project.githubUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label={`${project.title} on GitHub`}
-                                        class={
-                                            project.liveUrl
-                                                ? buttonClass('outline', 'sm')
-                                                : buttonClass('primary', 'sm', 'flex-1')
-                                        }
-                                    >
-                                        <GitHubIcon class="h-3 w-3" />
-                                        {!project.liveUrl && <span class="ml-2">See on GitHub</span>}
-                                    </a>
-                                )}
-                            </div>
-                        </div>
-                    </Card>
-                ))
-            }
-        </div>
-
-        <div class="mt-12 text-center">
-            <a
-                href="https://github.com/abel-castro"
-                target="_blank"
-                rel="noopener noreferrer"
-                class={buttonClass('outline', 'sm')}
-            >
-                <GitHubIcon class="mr-2 h-4 w-4" />
-                View All My Projects on GitHub
-            </a>
-        </div>
+    <div class="flex flex-col gap-6" data-testid="projects">
+        {featured && <ProjectCard project={featured.data} featured />}
+        {
+            others.length > 0 && (
+                <div class="grid gap-6 md:grid-cols-2">
+                    {others.map(({ data }) => (
+                        <ProjectCard project={data} />
+                    ))}
+                </div>
+            )
+        }
     </div>
-</section>
+</Section>

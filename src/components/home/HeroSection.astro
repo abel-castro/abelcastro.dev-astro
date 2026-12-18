@@ -1,47 +1,61 @@
 ---
 import ArrowDown from '@lucide/astro/icons/arrow-down';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import MapPin from '@lucide/astro/icons/map-pin';
 
 import { buttonClass } from '../../lib/ui';
 ---
 
-<section id="hero" class="flex min-h-screen items-center justify-center pt-20 sm:pt-16">
-    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col items-center justify-between gap-12 lg:flex-row">
-            <div class="flex-1 text-center lg:text-left">
-                <h1 class="mb-6 text-4xl font-bold text-balance sm:text-5xl lg:text-6xl">
-                    Hi! I'm <span>Abel</span>, a Full Stack <span>Developer</span>
-                </h1>
-                <p class="mb-8 max-w-2xl text-xl text-pretty">
-                    That guy in the picture is me, back in 2008, before I began to code. I
-                    come from the beautiful Canary Island La Palma but for several years
-                    now, I have made Austria my home.
-                </p>
-                <div class="flex flex-col justify-center gap-4 sm:flex-row lg:justify-start">
-                    <a href="#about-me" class={buttonClass('primary', 'lg', 'group')}>
-                        Learn More About Me
-                        <ArrowDown
-                            class="ml-2 h-4 w-4 transition-transform group-hover:translate-y-1"
-                        />
-                    </a>
-                </div>
-            </div>
-
-            <div class="shrink-0">
-                <div class="relative">
-                    <div
-                        class="h-80 w-80 overflow-hidden rounded-full border-4 border-cyan-900 shadow-2xl"
-                    >
-                        <img
-                            src="/images/banana-lifting.jpg"
-                            alt="Abel Castro - Full Stack Developer"
-                            width="320"
-                            height="320"
-                            class="h-full w-full object-cover"
-                            fetchpriority="high"
-                        />
-                    </div>
-                </div>
-            </div>
+<section
+    id="hero"
+    class="mx-auto flex max-w-[1120px] flex-col-reverse items-center justify-between gap-12 px-6 pt-[clamp(56px,7vw,104px)] pb-[clamp(64px,8vw,112px)] lg:flex-row lg:gap-16"
+>
+    <div class="flex min-w-0 flex-1 flex-col items-start gap-6">
+        <p
+            class="inline-flex items-center gap-2 rounded-full border border-chip py-1.5 pr-3.5 pl-2.5 text-sm text-slate-300"
+        >
+            <MapPin size={16} stroke-width={1.75} class="text-accent" />
+            From La Palma, living in Austria
+        </p>
+        <h1
+            class="text-[length:clamp(2.5rem,5.2vw,4rem)] leading-[1.05] font-bold tracking-[-0.035em] text-balance text-slate-50"
+        >
+            Hi! I'm <span class="text-accent">Abel</span>, a Full Stack Developer
+        </h1>
+        <p
+            class="max-w-[600px] text-[length:clamp(1.125rem,1.5vw,1.25rem)] leading-[1.6] text-pretty text-slate-300"
+        >
+            That guy in the picture is me, back in 2008, before I began to code. I come from the
+            beautiful Canary Island La Palma but for several years now, I have made Austria my
+            home.
+        </p>
+        <div class="flex flex-wrap gap-3 pt-2">
+            <a href="#about-me" class={buttonClass('primary', 'lg', 'group')}>
+                Learn more about me
+                <ArrowDown
+                    size={16}
+                    stroke-width={2}
+                    class="transition-transform group-hover:translate-y-0.5 motion-reduce:transition-none"
+                />
+            </a>
+            <a href="#blog" class={buttonClass('outline', 'lg')}>
+                Read the blog
+                <ArrowRight size={16} stroke-width={1.75} />
+            </a>
         </div>
     </div>
+
+    <figure class="flex shrink-0 flex-col items-center gap-3">
+        <div class="rounded-[32px] border border-chip bg-frame p-2">
+            <img
+                src="/images/banana-lifting.jpg"
+                alt="Abel Castro in 2008, carrying a large bunch of bananas"
+                width="280"
+                height="280"
+                fetchpriority="high"
+                class="block aspect-square w-[280px] max-w-full rounded-3xl object-cover"
+            />
+        </div>
+        <figcaption class="font-mono text-[13px] text-slate-400">Me in 2008</figcaption>
+    </figure>
 </section>
