@@ -81,3 +81,58 @@
 .from-markdown pre.mermaid {
     @apply my-6 block rounded-md bg-slate-950 p-4;
 }
+
+/*
+ * MERMAID_STRATEGY=pre-mermaid (default): the diagram is drawn in the browser. Mermaid
+ * sets data-processed on the <pre> when the SVG is in place. Until then, hide
+ * the source text and show a skeleton with a fixed height, so the page does
+ * not show raw Mermaid code and moves less when the diagram appears.
+ */
+.from-markdown pre.mermaid:not([data-processed]):not([data-mermaid-error]) {
+    position: relative;
+    min-height: 12rem;
+    overflow: hidden;
+    color: transparent;
+    user-select: none;
+}
+
+.from-markdown pre.mermaid:not([data-processed]):not([data-mermaid-error])::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgb(255 255 255 / 0.1) 50%,
+        transparent 100%
+    );
+    transform: translateX(-100%);
+    animation: mermaid-skeleton 1.4s ease-in-out infinite;
+}
+
+/* The SVG is inside the <pre>, which already has the margin, padding and background. */
+.from-markdown pre.mermaid svg {
+    margin: 0 auto;
+    padding: 0;
+    background: transparent;
+    animation: mermaid-fade-in 0.3s ease-out;
+}
+
+@keyframes mermaid-skeleton {
+    to {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes mermaid-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .from-markdown pre.mermaid::after,
+    .from-markdown pre.mermaid svg {
+        animation: none;
+    }
+}

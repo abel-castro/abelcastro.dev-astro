@@ -68,7 +68,7 @@ test('a post renders code, diagram and video', async ({ page }) => {
     );
     // Heading anchor from rehype-slug and rehype-autolink-headings
     await expect(page.locator('h2#a-code-block a[href="#a-code-block"]')).toHaveCount(1);
-    // Mermaid diagram rendered to SVG at build time
+    // Mermaid diagram rendered to SVG in the browser
     await expect(page.locator('svg[id^="mermaid-"]')).toBeVisible();
     // <Video> component
     await expect(page.locator('video')).toHaveAttribute(
