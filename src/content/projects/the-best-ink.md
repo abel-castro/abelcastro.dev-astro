@@ -1,6 +1,6 @@
 ---
 title: TheBest.Ink
-description: A platform for making easier to find tattoo artists and studios near you.
+description: A web app that helps tattoo artists manage client information and appointments.
 image: /images/the-best-ink.png
 technologies:
   - Next.js
