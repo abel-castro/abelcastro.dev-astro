@@ -1,0 +1,151 @@
+---
+title: "What TheBest.Ink taught me about load testing"
+date: "2026-12-18"
+description: "How I measured the booking form of TheBest.Ink with k6 against staging, the numbers before and after the upload changes, and why I should have done it earlier."
+tags: ["load-testing", "k6", "thebest.ink", "uploads", "performance", "testing"]
+draft: false
+---
+
+In [an earlier post](/blog/what-thebest-ink-taught-me-about-image-uploads) I wrote about the booking form on TheBest.Ink and its images. The images used to travel through my server, and that put a low limit on how many people could send the form at the same time. The fix was to let the browser upload each image straight to object storage, so the server only receives a small JSON body.
+
+After that change, I made the browser shrink every picture before it uploads it. A phone photo of almost 6 MB now leaves the phone as about 240 KB. Less to upload, less to store, and no more refusals for photos that were over the old 5 MB limit.
+
+Both changes made sense on paper. But "makes sense on paper" is not a number. This post is about how I measured it, what the numbers say, and the part I am not proud of: I measured it after real visitors had already used the form.
+
+## The question I wanted answered
+
+There is one question behind all of this: how many appointment requests per second can the server take, each with its images, before a visitor gets an error?
+
+This is not the same as "how many at the same moment". That second number is a setting. Traefik, the reverse proxy in front of my Django API, lets at most 3 appointment requests be handled at the same time. A fourth one that arrives in that moment is refused at once with a 429. So the useful question is how fast each request finishes, because that decides how often the limit of 3 is reached.
+
+## Why k6
+
+I used [k6](https://k6.io), the load testing tool from Grafana. You write the test as a JavaScript file, and k6 runs it as many virtual users. I picked it for three reasons:
+
+- The test is plain JavaScript, so it reads like the code of the form it imitates.
+- It can start a fixed number of new visitors per second, no matter how slow the server answers. That is how real visitors behave. They do not wait for the previous visitor to finish.
+- It runs in Docker, so there is nothing to install on the laptop.
+
+Each load level is a k6 scenario that starts a fixed number of visitors per second:
+
+```javascript
+LEVELS.forEach((rate, index) => {
+  scenarios[`level_${rate}`] = {
+    executor: "constant-arrival-rate",
+    exec: "visitor",
+    rate,
+    timeUnit: "1s",
+    duration: `${STAGE_SECONDS}s`,
+    startTime: `${index * (STAGE_SECONDS + PAUSE_SECONDS)}s`,
+    gracefulStop: `${PAUSE_SECONDS}s`,
+    preAllocatedVUs: rate * 5,
+    maxVUs: rate * 30,
+  };
+});
+```
+
+The default run goes through 1, 2, 4 and 8 visitors per second, 30 seconds each, with a 15 second pause between levels. The pause matters. Without it, a level starts on a server that is still busy with the work of the level before, and its numbers describe both levels at once.
+
+## One iteration is one visitor
+
+Each iteration does exactly what the form in the browser does:
+
+1. Ask the API for upload targets, once per image field.
+2. Upload the images straight to the bucket, at most 3 at the same time, like the form.
+3. Send the appointment request with the tokens of the uploaded images.
+
+The images are real JPEGs of about 200 KB, the size the browser produces after shrinking a photo. If the test sent 5 MB files, it would measure a form that no longer exists.
+
+At the end, k6 prints one row per level: how many visitors started, how many appointment requests were saved, how many were turned away by Traefik, how many failed for another reason, and how long a saved request took (the median and the 95th percentile).
+
+## Testing staging, not my laptop
+
+My first load test ran against a local copy of the server, with images on the local disk. It was useful for finding the limit in the old design, but it could not answer the real question. Locally there is no bucket, no real network and no real upload. So I moved it to staging, with real uploads to the real bucket.
+
+Running a load test against a shared server needs some care. A test that sends hundreds of real appointment requests also triggers everything a real appointment request triggers, and leaves everything behind that a real one leaves behind.
+
+### A switch for the duration of the test
+
+The test script first turns on a switch on staging over SSH. The switch lives in Redis with an expiry, so it turns itself off after the run time plus 10 minutes, even if the script crashes before it reaches its end. It does nothing outside staging.
+
+While it is on, the API does not apply its per-address limits. Every request of the test comes from my laptop, so without this the server would refuse the test after 10 appointment requests. Every other limit, including the Traefik one, stays as it is, because those limits are part of what I want to measure.
+
+### No emails
+
+The switch also stops all emails. Every appointment request normally sends two: one to the artist and one confirmation to the visitor. The default run sends 450 appointment requests, so a single run would send 900 emails.
+
+Those emails cost money, because my email provider counts every one of them. They would also land in a real inbox, the one of the staging artist, and nobody wants 450 fake requests there. And they measure nothing useful: sending an email happens in a background job after the request is saved, so it does not change how fast the server answers the visitor.
+
+The rule I follow now: a load test must not trigger anything that leaves the system, like emails, unless that is exactly what it is testing.
+
+### Clean up everything the test created
+
+The second thing I paid attention to was the data the test leaves behind. Every run creates appointment requests, customers, consent records and images. The images are the expensive part, because I pay the bucket for every byte it stores.
+
+A quick calculation for the default run: 450 appointment requests with 3 images of 200 KB each are about 270 MB of images. When the server saves an appointment request, it copies each uploaded image to its final place, so the bucket holds every image twice. That is about 540 MB per run. Not much for one run, but a load test is something I want to run again after every change, and test data that nobody deletes grows with every run.
+
+So at the end of every run, also after Ctrl-C or an error, the script runs a cleanup command on staging. It deletes:
+
+- every appointment request the test created, and its images in the bucket
+- the customers the test created, and their consent records
+- every image in the folder where uploads land first, which also holds the first copy of each saved image
+
+That last step deletes the uploads of anyone who fills in the form on staging during the cleanup, because nothing in the file name says who uploaded it. On staging that is a price I accept. The bucket also has an expiry rule that removes these files after a day, but I prefer not to wait for it.
+
+The test can find its own data because it uses fixed values: the client is always called "Load Test Client", with an email address like `loadtest-...@example.com`. The command also turns the switch off, and it is safe to run more than once. If the script is stopped before its end, I can run the same command on the server by hand.
+
+After the cleanup, staging looks the same as before the test, and the bucket costs the same as before the test.
+
+## Before and after
+
+I have no load test numbers for the old design on staging, and I do not need them, because its limit was written in the config. Traefik let 3 appointment requests be handled at the same time, and each one held its slot for as long as the phone needed to upload up to 50 MB of images. Three visitors on slow mobile connections were enough to fill every slot, and the fourth got an error. Faster code could not change that, because the server was not working during those minutes. It was waiting for bytes.
+
+| | Before | After |
+| --- | --- | --- |
+| How images reach storage | Through the API server | From the browser straight to the bucket |
+| Size of one image | Up to 5 MB, as the camera wrote it | About 200 KB, shrunk in the browser |
+| Size of the appointment request | Up to 50 MB | About 2 KB of JSON |
+| What holds one of the 3 slots | The whole upload, on the visitor's connection | Only saving the request, about 150 ms |
+
+For the new design I ran the test twice against staging. The first run uses 3 images of 202 KB per appointment request, the default. The second uses 10 images, the most the form allows.
+
+With 3 images:
+
+| Visitors per second | Started | Saved | Turned away | Saved, median | Saved, p95 | Upload, p95 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 31 | 31 | 0 | 143 ms | 173 ms | 102 ms |
+| 2 | 61 | 61 | 0 | 144 ms | 177 ms | 99 ms |
+| 4 | 120 | 120 | 0 | 146 ms | 213 ms | 117 ms |
+| 8 | 241 | 240 | 1 | 142 ms | 191 ms | 116 ms |
+
+452 of 453 appointment requests were saved, and nothing failed. The time to save a request stayed at about 140 ms from 1 to 8 visitors per second. At 8 per second, one request arrived while 3 others were being handled, and Traefik turned it away. So 8 per second is about where the limit of 3 starts to matter, and the server itself was not slowing down.
+
+With 10 images:
+
+| Visitors per second | Started | Saved | Turned away | Not started | Saved, median | Saved, p95 | Upload, p95 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 60 | 60 | 0 | 0 | 341 ms | 396 ms | 81 ms |
+| 4 | 105 | 95 | 8 | 15 | 358 ms | 946 ms | 3,321 ms |
+| 8 | 161 | 82 | 1 | 80 | 377 ms | 1,070 ms | 11,766 ms |
+| 16 | 280 | 16 | 0 | 200 | 746 ms | 1,156 ms | 19,801 ms |
+
+This table looks bad at first, but most of it describes my laptop, not staging. At 16 visitors per second with 10 images each, the laptop has to upload about 32 MB every second. The upload p95 grew from 81 ms to almost 20 seconds, and k6 could not even start 200 of the visitors on time, because all its virtual users were still waiting for their uploads. Those uploads go from my laptop straight to the bucket, so they never touch the server. This is the earlier change doing what it should: the slow part of the trip is no longer on my server.
+
+What does describe the server is the time to save a request. With 10 images it is about 350 ms instead of 140 ms, most likely because the server copies each image to its final place in the bucket while it saves the request. That longer time is also why the 4 per second level already had 8 requests turned away: each request holds its slot longer, so the limit of 3 is reached sooner.
+
+To summarize: with the default 3 images, staging takes 8 appointment requests per second, and with 10 images about 2 per second with no errors. Before, 3 slow phones were enough to fill the server.
+
+## What I should have done differently
+
+The form was live, and real visitors were sending appointment requests, before I had a single number about how much it could take.
+
+The limit in the old design was not hidden. It was a value in a config file, as the numbers above show. A load test would have shown it in an afternoon. Instead, the first people to test the limit of my form were the people I built it for.
+
+A few things I take from this:
+
+- **A load test is a test.** I write unit tests before the code and end-to-end tests before a release. A form that accepts uploads from anonymous visitors deserves the same treatment before it goes live, not after.
+- **Test where the bytes really go.** The local test was easier to run, but it could not see the bucket or the network. Most of what I learned came from staging.
+- **Know what a number describes.** Not every slow number is a slow server. Upload times described my laptop. Requests turned away described a Traefik setting. Only the time to save a request described the Django code.
+- **Make the test safe to run often.** The switch that turns itself off, no emails, and the cleanup at the end mean I can run the test after any change to the form. It does not fill staging with fake data, and it does not leave anything behind that I pay for.
+
+The test is now one command, and a run takes about three minutes. That makes it cheap enough to run after every change to the booking form, the same way I run the unit tests. For a form that real people depend on, that is where it should have been from the start.
