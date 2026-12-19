@@ -8,6 +8,8 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeMermaid from 'rehype-mermaid';
 import rehypeSlug from 'rehype-slug';
 
+import rehypeScrollTables from './src/lib/rehype-scroll-tables.mjs';
+
 // Mermaid diagrams are rendered in the browser of the visitor, with a skeleton
 // while they load (see src/components/blog/MermaidClient.astro). The build
 // does not need a browser.
@@ -54,6 +56,7 @@ export default defineConfig({
                 ],
                 rehypeSlug,
                 rehypeAutolinkHeadings,
+                rehypeScrollTables,
             ],
         }),
     },

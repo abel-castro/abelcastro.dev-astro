@@ -77,6 +77,16 @@ test('a post renders code, diagram and video', async ({ page }) => {
     );
 });
 
+test('a wide table scrolls inside the post, not the page', async ({ page }) => {
+    await page.goto('/blog/rich-post');
+
+    const table = page.locator('.table-scroll > table');
+    await expect(table).toContainText('Upload, p95');
+
+    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(pageWidth).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
 test('tag page lists the posts with that tag', async ({ page }) => {
     await page.goto('/blog/rich-post');
     await page.getByRole('list', { name: 'Tags' }).getByRole('link', { name: 'astro' }).click();
