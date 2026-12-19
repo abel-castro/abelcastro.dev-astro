@@ -3,7 +3,7 @@ title: "What TheBest.Ink taught me about load testing"
 date: "2026-12-18"
 description: "How I measured the booking form of TheBest.Ink with k6 against staging, the numbers before and after the upload changes, and why I should have done it earlier."
 tags: ["load-testing", "k6", "thebest.ink", "uploads", "performance", "testing"]
-draft: true
+draft: false
 ---
 
 In [an earlier post](/blog/what-thebest-ink-taught-me-about-image-uploads) I wrote about the booking form on TheBest.Ink and its images. The images used to travel through my server, and that put a low limit on how many people could send the form at the same time. The fix was to let the browser upload each image straight to object storage, so the server only receives a small JSON body.
@@ -96,28 +96,50 @@ The test can find its own data because it uses fixed values: the client is alway
 
 After the cleanup, staging looks the same as before the test, and the bucket costs the same as before the test.
 
-One detail I only understood when I read the first results: the uploads go from my laptop straight to the bucket. They never pass through the server. So when the upload times grow at a high level, that describes my home internet connection, not staging. That is the whole point of the earlier change, and the test showed it very clearly.
-
 ## Before and after
 
-{/* TODO: replace the placeholders with the numbers from the test runs. */}
+I have no load test numbers for the old design on staging, and I do not need them, because its limit was written in the config. Traefik let 3 appointment requests be handled at the same time, and each one held its slot for as long as the phone needed to upload up to 50 MB of images. Three visitors on slow mobile connections were enough to fill every slot, and the fourth got an error. Faster code could not change that, because the server was not working during those minutes. It was waiting for bytes.
 
 | | Before | After |
 | --- | --- | --- |
-| How images reach storage | Through the API server | Browser to bucket |
-| Size of one image | TODO | about 200 KB |
-| Appointment requests per second with no errors | TODO | TODO |
-| Saved request, median | TODO | TODO |
-| Saved request, 95th percentile | TODO | TODO |
-| Turned away at the highest level | TODO | TODO |
+| How images reach storage | Through the API server | From the browser straight to the bucket |
+| Size of one image | Up to 5 MB, as the camera wrote it | About 200 KB, shrunk in the browser |
+| Size of the appointment request | Up to 50 MB | About 2 KB of JSON |
+| What holds one of the 3 slots | The whole upload, on the visitor's connection | Only saving the request, about 150 ms |
 
-TODO: one or two sentences on what changed the most.
+For the new design I ran the test twice against staging. The first run uses 3 images of 202 KB per appointment request, the default. The second uses 10 images, the most the form allows.
+
+With 3 images:
+
+| Visitors per second | Started | Saved | Turned away | Saved, median | Saved, p95 | Upload, p95 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 31 | 31 | 0 | 143 ms | 173 ms | 102 ms |
+| 2 | 61 | 61 | 0 | 144 ms | 177 ms | 99 ms |
+| 4 | 120 | 120 | 0 | 146 ms | 213 ms | 117 ms |
+| 8 | 241 | 240 | 1 | 142 ms | 191 ms | 116 ms |
+
+452 of 453 appointment requests were saved, and nothing failed. The time to save a request stayed at about 140 ms from 1 to 8 visitors per second. At 8 per second, one request arrived while 3 others were being handled, and Traefik turned it away. So 8 per second is about where the limit of 3 starts to matter, and the server itself was not slowing down.
+
+With 10 images:
+
+| Visitors per second | Started | Saved | Turned away | Not started | Saved, median | Saved, p95 | Upload, p95 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 60 | 60 | 0 | 0 | 341 ms | 396 ms | 81 ms |
+| 4 | 105 | 95 | 8 | 15 | 358 ms | 946 ms | 3,321 ms |
+| 8 | 161 | 82 | 1 | 80 | 377 ms | 1,070 ms | 11,766 ms |
+| 16 | 280 | 16 | 0 | 200 | 746 ms | 1,156 ms | 19,801 ms |
+
+This table looks bad at first, but most of it describes my laptop, not staging. At 16 visitors per second with 10 images each, the laptop has to upload about 32 MB every second. The upload p95 grew from 81 ms to almost 20 seconds, and k6 could not even start 200 of the visitors on time, because all its virtual users were still waiting for their uploads. Those uploads go from my laptop straight to the bucket, so they never touch the server. This is the earlier change doing what it should: the slow part of the trip is no longer on my server.
+
+What does describe the server is the time to save a request. With 10 images it is about 350 ms instead of 140 ms, most likely because the server copies each image to its final place in the bucket while it saves the request. That longer time is also why the 4 per second level already had 8 requests turned away: each request holds its slot longer, so the limit of 3 is reached sooner.
+
+To summarize: with the default 3 images, staging takes 8 appointment requests per second, and with 10 images about 2 per second with no errors. Before, 3 slow phones were enough to fill the server.
 
 ## What I should have done differently
 
 The form was live, and real visitors were sending appointment requests, before I had a single number about how much it could take.
 
-The limit in the old design was not hidden. It was a value in a config file: 3 requests at the same time, each one holding its slot for as long as a phone needed to upload up to 50 MB. A load test would have shown it in an afternoon. Instead, the first people to test the limit of my form were the people I built it for.
+The limit in the old design was not hidden. It was a value in a config file, as the numbers above show. A load test would have shown it in an afternoon. Instead, the first people to test the limit of my form were the people I built it for.
 
 A few things I take from this:
 
