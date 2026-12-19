@@ -148,4 +148,4 @@ A few things I take from this:
 - **Know what a number describes.** Not every slow number is a slow server. Upload times described my laptop. Requests turned away described a Traefik setting. Only the time to save a request described the Django code.
 - **Make the test safe to run often.** The switch that turns itself off, no emails, and the cleanup at the end mean I can run the test after any change to the form. It does not fill staging with fake data, and it does not leave anything behind that I pay for.
 
-The test is now a script with one command. The next time I change something in the booking form, I will run it before the visitors do.
+The test is now one command, and a run takes about three minutes. That makes it cheap enough to be part of every change to the booking form, the same way the unit tests are. For a form that real people depend on, that is where it should have been from the start.
