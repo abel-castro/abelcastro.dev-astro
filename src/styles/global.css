@@ -58,6 +58,15 @@
     color: var(--color-accent);
 }
 
+/* Wide tables scroll sideways in their own box (see src/lib/rehype-scroll-tables.mjs). */
+.from-markdown .table-scroll {
+    @apply my-8 overflow-x-auto;
+}
+
+.from-markdown .table-scroll table {
+    @apply my-0;
+}
+
 /* Mermaid diagrams: inline SVG from the build, or <pre class="mermaid"> in the browser. */
 .from-markdown svg[id^='mermaid-'],
 .from-markdown pre.mermaid {
