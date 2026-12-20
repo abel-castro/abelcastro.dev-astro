@@ -3,7 +3,7 @@
 // so the card is one click target but screen readers read only the title.
 import ArrowRight from '@lucide/astro/icons/arrow-right';
 
-import { formatDate, type Post, readingMinutes } from '../../lib/posts';
+import { formatDate, type Post, readingMinutes, tagLabel } from '../../lib/posts';
 import { chipClass } from '../../lib/ui';
 
 interface Props {
@@ -54,7 +54,7 @@ const hiddenTags = post.data.tags.length - tags.length;
             tags.length > 0 && (
                 <p class="flex flex-wrap gap-1.5">
                     {tags.map((tag) => (
-                        <span class={chipClass}>#{tag}</span>
+                        <span class={chipClass}>#{tagLabel(tag)}</span>
                     ))}
                     {hiddenTags > 0 && (
                         <span class="px-2 py-[3px] font-mono text-xs text-slate-400">

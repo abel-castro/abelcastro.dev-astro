@@ -26,13 +26,26 @@ export function tagSlug(tag: string): string {
         .replace(/^-+|-+$/g, '');
 }
 
+/**
+ * Display names for tags whose label differs from the value in the front matter.
+ * Keyed by tag slug. The value and the URL stay lowercase.
+ */
+const TAG_LABELS: Record<string, string> = {
+    'thebest-ink': 'TheBest.Ink',
+};
+
+/** The name of a tag as it is shown on the page, for example "thebest.ink" -> "TheBest.Ink". */
+export function tagLabel(tag: string): string {
+    return TAG_LABELS[tagSlug(tag)] ?? tag;
+}
+
 /** Returns every tag with its posts, sorted by tag name. */
 export function groupByTag(posts: Post[]): Map<string, { name: string; posts: Post[] }> {
     const tags = new Map<string, { name: string; posts: Post[] }>();
     for (const post of posts) {
         for (const name of post.data.tags) {
             const slug = tagSlug(name);
-            const entry = tags.get(slug) ?? { name, posts: [] };
+            const entry = tags.get(slug) ?? { name: tagLabel(name), posts: [] };
             entry.posts.push(post);
             tags.set(slug, entry);
         }
