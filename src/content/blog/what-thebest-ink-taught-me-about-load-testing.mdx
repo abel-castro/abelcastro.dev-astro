@@ -6,7 +6,7 @@ tags: ["load-testing", "k6", "thebest.ink", "uploads", "performance", "testing"]
 draft: false
 ---
 
-In [an earlier post](/blog/what-thebest-ink-taught-me-about-image-uploads) I wrote about the booking form on TheBest.Ink and its images. The images used to travel through my server, and that put a low limit on how many people could send the form at the same time. The fix was to let the browser upload each image straight to object storage, so the server only receives a small JSON body.
+In [an earlier post](/blog/what-thebest-ink-taught-me-about-image-uploads) I wrote about the booking form on [TheBest.Ink](https://thebest.ink) and its images. The images used to travel through my server, and that put a low limit on how many people could send the form at the same time. The fix was to let the browser upload each image straight to object storage, so the server only receives a small JSON body.
 
 After that change, I made the browser shrink every picture before it uploads it. A phone photo of almost 6 MB now leaves the phone as about 240 KB. Less to upload, less to store, and no more refusals for photos that were over the old 5 MB limit.
 
