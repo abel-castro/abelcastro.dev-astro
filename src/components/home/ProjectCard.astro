@@ -2,7 +2,7 @@
 // A project card. The first project is shown as a wide "featured" card.
 // The buttons come from the project data:
 //   liveUrl to a post on this site -> "Read the post"
-//   other liveUrl                  -> "Visit <host>" (primary)
+//   other liveUrl                  -> "Visit <title>" (primary)
 //   storyUrl                       -> "Read the story"
 //   githubUrl                      -> "Source code"
 import ArrowRight from '@lucide/astro/icons/arrow-right';
@@ -26,7 +26,7 @@ if (project.liveUrl) {
     if (url.hostname === 'abelcastro.dev' && url.pathname.startsWith('/blog/')) {
         actions.push({ label: 'Read the post', href: url.pathname, kind: 'post' });
     } else {
-        actions.push({ label: `Visit ${url.hostname}`, href: project.liveUrl, kind: 'visit' });
+        actions.push({ label: `Visit ${project.title}`, href: project.liveUrl, kind: 'visit' });
     }
 }
 if (project.storyUrl) {
