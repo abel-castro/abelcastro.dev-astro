@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// The fixtures have 11 published posts and 1 draft. 10 posts fit on one page.
+// The fixtures have 11 published posts and 1 draft. 9 posts fit on one page.
 const posts = (page: import('@playwright/test').Page) =>
     page.locator('#post-container > .post-element');
 
@@ -11,7 +11,7 @@ test('blog list paginates', async ({ page }) => {
     await expect(
         page.getByRole('heading', { level: 1, name: 'My blog' }),
     ).toBeVisible();
-    await expect(posts(page)).toHaveCount(10);
+    await expect(posts(page)).toHaveCount(9);
 
     // On page 1 the back button is not a link.
     await expect(page.getByTestId('pagination')).toBeVisible();
