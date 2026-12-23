@@ -1,0 +1,115 @@
+---
+title: "Vercel Previews Only When I Ask: A GitHub Label Instead of a Build on Every Push"
+date: "2026-12-22"
+description: "How I turned off automatic Vercel builds for branches and start a preview with a GitHub label, using one small config file and one workflow."
+tags: ["vercel", "github-actions", "next.js", "monorepo", "ci"]
+draft: false
+---
+
+By default, Vercel builds every connected project on every push to any branch. With one project this is comfortable. With several projects in one repository, the build minutes add up quickly.
+
+I work on a monorepo with three Next.js apps, and each app is its own Vercel project. One of my pull requests changed only GitHub Actions files, and Vercel still built all of the apps. Nobody was going to open those previews.
+
+Previews are useful, but I only need them for some pull requests. So I turned off the automatic builds for branches, and now I start a preview by adding a label to the pull request.
+
+## Turn off automatic builds
+
+Each app has a `vercel.json` file in its own folder. This one allows automatic deployments only from `main` and `prod`:
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "prod": true
+    }
+  }
+}
+```
+
+The pattern is `**` and not `*`, because branch names often contain a slash, like `feature/new-header`. A single `*` does not match those names.
+
+This file alone already saves the build minutes. The rest of the post is about getting a preview back when I want one.
+
+## Start a preview with a label
+
+I created one label for each app in the repository: `preview:search`, `preview:booking` and `preview:artist-dashboard`. Adding one of them starts a workflow that deploys only that app and posts the link as a comment.
+
+This is a shortened version of the workflow, with two apps:
+
+```yaml
+name: Vercel Preview
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview:
+    if: contains(fromJSON('["preview:search", "preview:booking"]'), github.event.label.name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      LABEL: ${{ github.event.label.name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Deploy
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          case "$LABEL" in
+            preview:search) project=your-search-project-id ;;
+            preview:booking) project=your-booking-project-id ;;
+          esac
+          url=$(npx --yes vercel@69.1.0 deploy --yes \
+            --project "$project" \
+            --scope your-team)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Post the link
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: gh pr comment "$PR_NUMBER" --body "Preview of ${LABEL#preview:} is ready, $URL"
+
+      - name: Remove the label
+        if: always()
+        run: gh api -X DELETE "repos/$GH_REPO/issues/$PR_NUMBER/labels/$LABEL"
+```
+
+The workflow needs a Vercel access token, saved as a repository secret with the name `VERCEL_TOKEN`. The labels must also exist in the repository before you can add them to a pull request.
+
+The last step removes the label, also when the deployment fails. When I push new commits and want a new preview, I add the same label again.
+
+## Let Vercel do the build
+
+The Vercel CLI can also build the app on the CI machine and upload only the result. That would use fewer Vercel build minutes, but I don't do it.
+
+My CI jobs run on a Mac, and Vercel runs the app on Linux. Some npm packages contain files that are compiled for one operating system, so a build made on the Mac could fail on Vercel. With a Linux runner, this option could be worth trying.
+
+A preview started with a label uses the same build minutes as an automatic one. I save minutes because I start fewer previews.
+
+## Two details to know before you start
+
+**Vercel reads `vercel.json` from the branch that was pushed.** Branches created before the change don't have the new settings, so they continue to start builds. Merging `main` into them fixes it. I noticed this when a pull request that I had opened a few minutes too early still built everything.
+
+**Projects that build from the same folder share the same file.** I have a second Vercel project for a demo version of one app. It uses the same folder, so it follows the same rules. That was fine for me, but it matters if two projects need different rules.
+
+## The tradeoff
+
+A preview is no longer ready when I open a pull request, so I have to ask for it and wait for the build. For a team where designers or testers open every preview, the automatic builds may be worth their cost. For my projects, where most pull requests are never opened in a preview, one label is enough.
+
+If you only have a few minutes, start with `vercel.json`. You can add the label workflow later, when you miss the first preview.
