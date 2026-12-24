@@ -1,0 +1,148 @@
+---
+title: "The infrastructure behind TheBest.Ink: what runs where, and why"
+date: "2026-12-24"
+description: "What runs behind TheBest.Ink today: three environments, a Django API, three Next.js apps, how caching works, and how much load it can take."
+tags: ["thebest.ink", "infrastructure", "django", "next.js", "docker", "vercel"]
+draft: false
+---
+
+What does it take to run [TheBest.Ink](https://thebest.ink)? It is a side project that I build alone, but real people use it. Tattoo artists manage their appointment requests, clients and calendar with it.
+
+This post shows what runs behind it today, why the demo has its own server and is not a mock, and how much load the setup can take.
+
+## Production
+
+There are three Next.js apps: the home page, the dashboard for artists and the booking form for their clients. All three run on Vercel and use the same Django API. The API runs on its own server with Docker Compose:
+
+```mermaid
+flowchart TD
+    Browser --> Vercel[Next.js apps on Vercel]
+    Browser --> Traefik
+    Vercel --> Traefik
+    Browser -->|booking images| Storage[(Object storage)]
+    subgraph Server[Production server]
+        Traefik --> Django[Django API]
+        Django --> Redis[(Redis)]
+        Beat[Celery beat] --> Redis
+        Redis --> Worker[Celery worker]
+    end
+    Django --> DB[(Managed PostgreSQL)]
+    Worker --> DB
+    Worker --> Brevo[Brevo, sends email]
+```
+
+- **Traefik** receives every request to the API. It handles the HTTPS certificates and limits how many appointment requests are processed at the same time.
+- **Django** contains the business logic and the permissions.
+- **Celery** does the work that a visitor should not have to wait for, like sending emails. Celery beat starts the tasks that run on a schedule.
+- **Redis** holds the queue for Celery and the API cache.
+- **PostgreSQL** does not run on this server. It is a managed database, which means that a hosting provider runs it for me.
+- **Object storage** keeps the images. The booking form [uploads them there straight from the browser](/blog/what-thebest-ink-taught-me-about-image-uploads), so they do not pass through the API. Images from clients are private, and only the artist who received them can open them.
+
+Sentry collects the errors, and Logfire shows me what happens inside the API. StatusCake checks the three apps and the API from outside every five minutes.
+
+## Three environments
+
+Production is one of three environments. Each one has its own server, its own database and its own frontends:
+
+| | Production | Staging | Demo |
+| --- | --- | --- | --- |
+| Purpose | Real artists and clients | Testing changes | Trying the product |
+| Frontends | Home page, dashboard, booking form | Home page, dashboard, booking form | Dashboard, booking form |
+| PostgreSQL | Managed database | Container | Container, reset every night |
+| Images | Object storage | Object storage, separate bucket | Sample images on the server |
+| Email | Yes | Yes | No |
+| Sentry and Logfire | Yes | No | No |
+
+Staging uses the same Django settings as production. Its database container is configured to be as close as possible to the managed one, so a database problem should appear there first. I also run my load tests on staging.
+
+## From a commit to production
+
+Two branches decide what runs where. `main` goes to staging, and `prod` goes to production and to the demo:
+
+```mermaid
+flowchart LR
+    Main[main branch] -->|automatic| StagingWeb[Staging frontends]
+    Main -->|one command| StagingAPI[Staging API]
+    Prod[prod branch] -->|automatic| ProdWeb[Production frontends]
+    Prod -->|automatic| DemoWeb[Demo frontends]
+    Prod -->|one command| ProdAPI[Production API]
+    ProdAPI -->|same Docker images, one command| DemoAPI[Demo API]
+```
+
+Every pull request runs the checks and tests of the apps it changes. After each merge to `main`, and once a day, another group of Playwright tests runs all three frontends against a real Django API and a real database. These tests also check the emails.
+
+Vercel deploys the frontends automatically. I start the backend deployment myself with one command. It builds the Docker images, and Ansible updates the server. The command stops if there are changes that I have not committed and pushed.
+
+## Why the demo has its own server
+
+Anyone can open the dashboard of the [demo](https://thebest.ink/demo) with one click, without an email address or a password. The simplest way to offer that would be a demo account in production.
+
+My first thought about that was security. I do not want to let anybody into the system where the real data of artists and their clients is stored. I did not compare the options in detail, but I feel better with a separate server.
+
+The separation is easy to describe:
+
+- The demo has its own database, and it does not know the production one.
+- It has no keys for email, image storage or any paid service.
+- Its application containers have no access to the internet.
+- The backend refuses image uploads and does not let a visitor delete the shared account.
+- Every night at 3:00, a Celery task empties the database and fills it with sample data again.
+
+The demo still runs the same Docker images as production. One setting turns the demo rules on, so there is no second version of the backend to maintain.
+
+## Why the demo is not a mock
+
+The demo could also work without a backend. A mock could return fixed answers, and there would be no server to pay for.
+
+I prefer the real API for two reasons. The first is that a visitor can send a request with the booking form and then find it in the dashboard. I like that the demo shows how the two apps work together.
+
+The second is maintenance. A mock would be a second system, and I would have to update it every time something in the API changes. With the real API, I update the demo with one command.
+
+## How I use caching
+
+The public pages rarely change, so their data is cached in two places:
+
+- **Next.js on Vercel:** the home page and the public profiles are created before anyone asks for them, and Vercel delivers them. The app keeps the data of a profile for an hour, so showing the page usually needs no request to my server.
+- **Redis:** when a request does reach the API, Django keeps the answer for 15 minutes. This applies to public data like profiles, lists and tattoo styles.
+
+When an artist changes something in a profile, Django deletes both copies of it. The new version is visible right away, and the times above are only a fallback.
+
+Private data is not cached on the server. Appointment requests, clients and calendars always come from the database.
+
+## How much load it can take
+
+Django can work on eight requests at the same time. Traefik lets at most three of them be appointment requests, so a busy booking form cannot block the rest of the API.
+
+This is what I expect from the current setup:
+
+| What | Estimate | Where the number comes from |
+| --- | --- | --- |
+| Appointment requests with 3 images | 8 per second | Load test on staging |
+| Appointment requests with 10 images | 2 per second | Load test on staging |
+| Cached public data | About 100 per second | Calculated, about 30 ms per answer |
+| Dashboard requests | About 40 per second | Calculated, assuming 100 ms per answer |
+
+I measured the first two, and I explain how in [What TheBest.Ink taught me about load testing](/blog/what-thebest-ink-taught-me-about-load-testing). At 8 per second, the test sent 241 appointment requests in half a minute. Staging saved 240 of them. The other one got an error, because three requests were already being processed at that moment.
+
+I did not measure the last two. I calculated how many answers the server could give per second, and wrote down half of that or less, because all requests share the same server.
+
+For the dashboard, the result means that about 80 artists could work in it at the same moment. This assumes that each of them causes one request every two seconds, which adds up to 40 requests per second.
+
+## Prepared to grow
+
+TheBest.Ink does not need more capacity today, so I do not pay for it. But I built the setup so that it can grow without rewriting the product:
+
+- **The Django containers keep no data of their own.** Sessions are in the database, images are in object storage, and the cache is in Redis. Any copy of the container can answer any request.
+- **Background work is already separate.** Celery runs in its own containers, so it can move to another server without changing the code of the API.
+- **The database is managed.** I can choose a bigger plan without running the database myself.
+- **The server can be created again.** The Docker images are in a registry, and Ansible installs everything the API needs on an empty Ubuntu server.
+- **The frontends are on Vercel**, which adds capacity when more visitors come.
+
+The first step would be a bigger server with more Django workers, and a bigger database plan. That is a change in the configuration, not in the code.
+
+The next step would be several API servers behind a load balancer. This is not ready today. Redis would have to move to a place that all servers can reach, and the scheduled tasks would have to run on only one of them. That is some work on the infrastructure, but the product would stay the same.
+
+## What these decisions have in common
+
+I work on this alone, so every extra system is one more thing that I have to maintain. I add one when it solves a problem I have today.
+
+The demo server does that, because it keeps visitors away from real data. A mock would give me more work, and a second API server would solve a problem that I do not have yet.
