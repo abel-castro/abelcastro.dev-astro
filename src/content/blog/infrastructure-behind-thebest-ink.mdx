@@ -19,7 +19,7 @@ flowchart TD
     Browser --> Vercel[Next.js apps on Vercel]
     Browser --> Traefik
     Vercel --> Traefik
-    Browser -->|booking images| Spaces[(DigitalOcean Spaces)]
+    Browser -->|booking images| Storage[(Object storage)]
     subgraph Server[Production server]
         Traefik --> Django[Django API]
         Django --> Redis[(Redis)]
@@ -35,8 +35,8 @@ flowchart TD
 - **Django** contains the business logic and the permissions.
 - **Celery** does the work that a visitor should not have to wait for, like sending emails. Celery beat starts the tasks that run on a schedule.
 - **Redis** holds the queue for Celery and the API cache.
-- **PostgreSQL** does not run on this server. It is a managed database from DigitalOcean.
-- **DigitalOcean Spaces** stores the images. The booking form [uploads them from the browser straight to the storage](/blog/what-thebest-ink-taught-me-about-image-uploads), so they do not pass through the API. Images from clients are private, and only the artist who received them can open them.
+- **PostgreSQL** does not run on this server. It is a managed database, which means that a hosting provider runs it for me.
+- **Object storage** keeps the images. The booking form [uploads them there straight from the browser](/blog/what-thebest-ink-taught-me-about-image-uploads), so they do not pass through the API. Images from clients are private, and only the artist who received them can open them.
 
 Sentry collects the errors, and Logfire shows me what happens inside the API. StatusCake checks the three apps and the API from outside every five minutes.
 
@@ -48,8 +48,8 @@ Production is one of three environments. Each one has its own server, its own da
 | --- | --- | --- | --- |
 | Purpose | Real artists and clients | Testing changes | Trying the product |
 | Frontends | Home page, dashboard, booking form | Home page, dashboard, booking form | Dashboard, booking form |
-| PostgreSQL | Managed by DigitalOcean | Container | Container, reset every night |
-| Images | DigitalOcean Spaces | DigitalOcean Spaces, separate bucket | Sample images on the server |
+| PostgreSQL | Managed database | Container | Container, reset every night |
+| Images | Object storage | Object storage, separate bucket | Sample images on the server |
 | Email | Yes | Yes | No |
 | Sentry and Logfire | Yes | No | No |
 
@@ -121,15 +121,17 @@ This is what I expect from the current setup:
 | Cached public data | About 100 per second | Calculated, about 30 ms per answer |
 | Dashboard requests | About 40 per second | Calculated, assuming 100 ms per answer |
 
-I measured the first two, and I explain how in [What TheBest.Ink taught me about load testing](/blog/what-thebest-ink-taught-me-about-load-testing). At 8 per second, staging saved 240 appointment requests in half a minute and turned one away.
+I measured the first two, and I explain how in [What TheBest.Ink taught me about load testing](/blog/what-thebest-ink-taught-me-about-load-testing). At 8 per second, the test sent 241 appointment requests in half a minute. Staging saved 240 of them. The other one got an error, because three requests were already being processed at that moment.
 
-The other two are calculations, not measurements. I use half of the theoretical maximum or less, because all requests share the same server. 40 dashboard requests per second would be enough for about 80 artists working at the same moment, if each one sends a request every two seconds.
+I did not measure the last two. I calculated how many answers the server could give per second, and wrote down half of that or less, because all requests share the same server.
+
+For the dashboard, the result means that about 80 artists could work in it at the same moment. This assumes that each of them causes one request every two seconds, which adds up to 40 requests per second.
 
 ## Prepared to grow
 
 TheBest.Ink does not need more capacity today, so I do not pay for it. But I built the setup so that it can grow without rewriting the product:
 
-- **The Django containers keep no data of their own.** Sessions are in the database, images are in DigitalOcean Spaces, and the cache is in Redis. Any copy of the container can answer any request.
+- **The Django containers keep no data of their own.** Sessions are in the database, images are in object storage, and the cache is in Redis. Any copy of the container can answer any request.
 - **Background work is already separate.** Celery runs in its own containers, so it can move to another server without changing the code of the API.
 - **The database is managed.** I can choose a bigger plan without running the database myself.
 - **The server can be created again.** The Docker images are in a registry, and Ansible installs everything the API needs on an empty Ubuntu server.
