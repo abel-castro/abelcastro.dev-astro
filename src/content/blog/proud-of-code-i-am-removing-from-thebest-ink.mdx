@@ -1,0 +1,55 @@
+---
+title: "I am proud of the code I am removing from TheBest.Ink"
+date: "2026-12-31"
+description: "I built a directory of tattoo artists with care and good tests. I am still proud of that code, and this is why I am removing it anyway."
+tags: ["thebest.ink", "software-engineering", "django", "testing", "ai-agents"]
+draft: false
+---
+
+In July I wrote [a post](/blog/i-created-a-side-project-to-grow-as-a-developer-it-became-something-i-am-proud-of) about [TheBest.Ink](https://thebest.ink), my side project. About one part of it I said: "This is the part I am most happy with, because it solved a real problem and not a toy one."
+
+In December I wrote about the same part again: "With the new focus, this code had no place in the product anymore."
+
+There are five months between those two sentences. The code did not get worse in that time. I am still proud of it, and I am removing it.
+
+## What I am proud of
+
+That part is the pipeline that filled a directory of tattoo artists. It found studios on a map, read their websites, and created a profile for each artist before any artist signed up. On top of it there was a search by place and style, and a score to order the results.
+
+I built all of TheBest.Ink the way I work in my job. The backend has 87% test coverage, and the whole project has almost 4,000 automated tests. Most of them check one part at a time.
+
+My favorite ones run the whole system. A browser fills in the booking form, and the real Django API saves the request. Then the test opens Mailpit, a mail server for testing that keeps every email instead of delivering it. There it checks that the customer and the tattoo artist both received the right email.
+
+The backend is Django. Some people may not call it modern, but it helped me to get results quickly. The database layer, the users, the sessions, and the admin were there from the first day. I did not have to write them or connect a separate library for each one, so I could work on what is special about the product.
+
+I put the same care into [the infrastructure](/blog/infrastructure-behind-thebest-ink) and into [the load tests](/blog/what-thebest-ink-taught-me-about-load-testing). Both have their own post.
+
+## Two products in one project
+
+The search went online in October 2025, and I decided to stop it in December 2026. That is more than a year, and the reason is not technical.
+
+During that time I always told myself the same thing: I need to build one more feature before I contact more tattoo artists.
+
+But TheBest.Ink was really two products. One was a directory for people who are looking for a tattoo artist. The other was a dashboard where a tattoo artist manages requests, appointments, and clients. Each one had its own list of missing features. I build this alone and in my free time, and I could never finish both lists.
+
+So there was always a next feature, and the next feature was always a reason to wait. The quality of the code did not protect me from this. Every new feature worked well, and that felt like progress.
+
+AI did not protect me from it either. I work with AI assisted coding and AI assisted workflows. For example, [an agent takes issues and opens pull requests](/blog/how-i-built-an-agentic-fixer-loop-for-thebestink-with-github-actions), but only the issues that I marked as ready. An agent can build the next feature on my list, but I am the one who says in which direction the project goes. AI cannot own that part. For me, this decision is also a proof of that: in the AI era, deciding what to build is one of the most important skills I need as an engineer.
+
+## The sign was the list
+
+There was no error and no slow page to tell me that something was wrong with the directory. The sign was the list that never ended. I could always continue to work on the directory, but that work did not bring me closer to the tattoo artists I wanted to help.
+
+The people who use TheBest.Ink today get their value from the dashboard. Every hour I spent on the directory was an hour that the dashboard did not get.
+
+I explained [the change of focus](/blog/why-i-changed-the-focus-of-thebest-ink-and-open-sourced-its-search) in its own post. The hard part was to judge the directory by what it gives to a tattoo artist, and not by how many evenings it cost me.
+
+## Good code is not a reason to keep a feature
+
+I am proud of how I built it, but that is not a reason to keep it. The time I spent does not come back if the code stays. And code that stays needs more time, because it has to be updated, tested, and understood.
+
+So a lot of code will be deleted. The work was not for nothing, though. The pipeline is now an open source project, so anyone can read how it worked. The tests, the environments, and the checks are still there, and now they serve one product instead of two.
+
+## What is easier now
+
+TheBest.Ink is still a side project, and I do not have more hours than before. The difference is that I now have one direction. I know what I need to build and how to build it, and I feel much more comfortable with that.
